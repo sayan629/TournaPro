@@ -77,7 +77,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
       <main id="main" tabIndex={-1} className="auth-main">
         <Card className="auth-card">
           <div className="auth-heading">
-            <Link to="/" aria-label="TournaPro workspace"><img src="/account-mark.svg" alt="" width="40" height="40" /></Link>
+            <Link to="/" aria-label="TournaPro workspace"><img src="/logo.png" alt="" width="60" height="40" /></Link>
             <h1>{title}</h1>
             <p>{description}</p>
           </div>

@@ -14,7 +14,7 @@ export function AccountLayout({ user, signOut }) {
         <Button secondary aria-expanded={menu} aria-controls="account-nav" onClick={() => setMenu(!menu)}>Menu</Button>
       </div>
       <aside id="account-nav" className={menu ? 'account-sidebar is-open' : 'account-sidebar'}>
-        <Link className="account-brand" to="/"><img src="/account-mark.svg" alt="" width="32" height="32" /> TournaPro</Link>
+        <Link className="account-brand" to="/"><img src="/logo.png" alt="" width="48" height="32" /> TournaPro</Link>
         <nav aria-label="Account navigation">
           <NavLink onClick={() => setMenu(false)} to="/dashboard">Dashboard</NavLink>
           <NavLink onClick={() => setMenu(false)} end to="/profile">My profile</NavLink>

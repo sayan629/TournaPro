@@ -11,7 +11,7 @@ export function PublicLayout({ user }) {
       <a className="skip" href="#main">Skip to content</a>
       <header className="public-header">
         <div className="public-wrap">
-          <Link className="account-brand" to="/"><img src="/account-mark.svg" width="32" height="32" alt="" />TournaPro</Link>
+          <Link className="account-brand" to="/"><img src="/logo.png" width="48" height="32" alt="" />TournaPro</Link>
           <nav aria-label="Public navigation">
             <NavLink to="/" end>Home</NavLink>
             <NavLink to="/tournaments">Explore tournaments</NavLink>
