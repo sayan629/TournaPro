@@ -51,3 +51,59 @@ test('Mongoose indexes make team membership and pending invitations unique', asy
   assert.ok(TeamInvitation.schema.indexes().some(([, options]) => options.unique && options.partialFilterExpression.status === 'pending'))
   await connection.destroy()
 })
+
+test('team invitation decisions prevent unauthorized acceptance and duplicate membership', async t => {
+  const owner = 'a'.repeat(24), teamId = 'b'.repeat(24), invited = 'c'.repeat(24), outsider = 'd'.repeat(24)
+  const team = { _id: teamId, owner }
+  const members = new Set()
+  let current, sequence = 0
+  const records = new Map()
+  const model = {
+    Team: { findOneAndUpdate: async () => team },
+    User: { exists: () => ({ session: async () => true }) },
+    TeamMembership: {
+      exists: ({ user }) => ({ session: async () => members.has(user) }),
+      create: async ([fields]) => { members.add(fields.user); return [fields] },
+    },
+    TeamInvitation: {
+      async create([data]) {
+        if ([...records.values()].some(item => item.user === data.user && item.status === 'pending')) {
+          throw Object.assign(new Error('duplicate pending'), { code: 11000 })
+        }
+        const itemId = String(++sequence).padStart(24, '0')
+        const item = { ...data, _id: itemId, status: 'pending', save: async () => item }
+        records.set(itemId, item)
+        return [item]
+      },
+      findOne: ({ _id }) => ({ session: async () => records.get(_id) }),
+      async updateMany(filter, change) {
+        for (const item of records.values()) if (item.user === filter.user && item.status === filter.status) item.status = change.status
+      },
+    },
+  }
+  const routes = createTeamRoutes({ connection: { transaction: work => work({}) }, models: model,
+    authenticate: (req, _res, next) => { req.auth = { user: { _id: current, role: 'player' } }; next() } })
+  const server = createApp({ config: {}, databaseReady: () => true, log: () => {},
+    mountRoutes: api => api.use('/teams', routes) }).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const call = (path, body) => fetch('http://127.0.0.1:' + server.address().port + '/api/v1/teams/' + teamId + path,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  current = owner
+  const invitation = await call('/invitations', { userId: invited })
+  assert.equal(invitation.status, 201)
+  const { data: item } = await invitation.json()
+  assert.equal((await call('/invitations', { userId: invited })).status, 409)
+  current = outsider
+  assert.equal((await call('/membership/' + item._id + '/decision', { status: 'accepted' })).status, 403)
+  current = invited
+  assert.equal((await call('/membership/' + item._id + '/decision', { status: 'accepted' })).status, 200)
+  assert.equal((await call('/requests', {})).status, 409)
+  current = outsider
+  const request = await call('/requests', {})
+  assert.equal(request.status, 201)
+  const { data: pending } = await request.json()
+  current = owner
+  assert.equal((await call('/membership/' + pending._id + '/decision', { status: 'rejected' })).status, 200)
+  assert.equal(records.get(pending._id).status, 'rejected')
+})

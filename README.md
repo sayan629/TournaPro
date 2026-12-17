@@ -101,3 +101,7 @@ Phase 5 file inventory: added src/competition (fixtures, scoring, standings, bra
 The backend is in backend/ and serves the /api/v1 information, health, email/password authentication, and recovery endpoints. The frontend remains on its approved mock workflows. MongoDB Atlas is supported through MONGODB_URI and remains unconfigured. Local and isolated test options, authentication contracts, environment variables, and security trade-offs are documented in backend/README.md.
 
 The Phase 6 backend tests use an isolated store and real HTTP, bcrypt, and JWT operations. No external email, OAuth, or paid service was configured. Review Phase 6 before authorizing Phase 7.
+
+## Phase 7 completion
+
+Teams, tournament lifecycle, all six sports, and capacity-aware registration APIs are in backend/src/competition. The backend README documents endpoints, roles, storage configuration and data constraints. The frontend remains on mock workflows. Cloudinary is unconfigured and PNG storage is optional for isolated loopback development.

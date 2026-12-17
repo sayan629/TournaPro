@@ -51,15 +51,15 @@ test('one remaining place admits one request and a withdrawal releases it', asyn
     },
   }
   const routes = createRegistrationRoutes({ connection, models, clock: () => new Date(2000), authenticate(req, _res, next) {
-    req.auth = { user: { _id: req.get('X-Test-User'), role: 'player' } }
+    req.auth = { user: { _id: req.get('X-Test-User'), role: req.get('X-Test-Role') || 'player' } }
     next()
   } })
   const server = createApp({ config: {}, databaseReady: () => true, log: () => {},
     mountRoutes: api => api.use(routes) }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => new Promise(resolve => server.close(resolve)))
-  const call = (path, user, method = 'POST', body = {}) => fetch('http://127.0.0.1:' + server.address().port + '/api/v1' + path,
-    { method, headers: { 'Content-Type': 'application/json', 'X-Test-User': user }, body: JSON.stringify(body) })
+  const call = (path, user, method = 'POST', body = {}, role = 'player') => fetch('http://127.0.0.1:' + server.address().port + '/api/v1' + path,
+    { method, headers: { 'Content-Type': 'application/json', 'X-Test-User': user, 'X-Test-Role': role }, body: JSON.stringify(body) })
   const path = '/tournaments/' + event._id + '/registrations'
   const responses = await Promise.all([call(path, 'b'.repeat(24)), call(path, 'c'.repeat(24))])
   assert.deepEqual(responses.map(item => item.status).sort(), [201, 409])
@@ -68,5 +68,12 @@ test('one remaining place admits one request and a withdrawal releases it', asyn
   assert.equal((await call('/registrations/' + item._id + '/withdraw', 'd'.repeat(24))).status, 403)
   assert.equal((await call('/registrations/' + item._id + '/withdraw', item.applicant)).status, 200)
   assert.equal(event.occupied, 1)
-  assert.equal((await call(path, 'd'.repeat(24))).status, 201)
+  const replacement = await call(path, 'd'.repeat(24))
+  assert.equal(replacement.status, 201)
+  const entry = (await replacement.json()).data
+  const decision = '/registrations/' + entry._id + '/decision'
+  assert.equal((await call(decision, 'e'.repeat(24), 'PATCH', { status: 'approved' }, 'organizer')).status, 403)
+  assert.equal((await call(decision, event.owner, 'PATCH', { status: 'approved' }, 'organizer')).status, 200)
+  assert.equal(event.occupied, 2)
+  assert.equal((await call(decision, event.owner, 'PATCH', { status: 'rejected', reason: 'Test' }, 'organizer')).status, 409)
 })

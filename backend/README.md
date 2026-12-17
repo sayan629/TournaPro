@@ -61,3 +61,57 @@ Run npm run check and npm test from this directory. Run npm run lint, npm test, 
 - src/auth-models.js, src/auth.js, src/tokens.js, and src/recovery.js implement authentication.
 - src/dev-reset.js is the loopback-only development token command.
 - test/ contains isolated integration and model tests.
+
+## Phase 7: teams, tournaments and registrations
+
+Phase 7 shares the Express process, database connection, response envelope, and bearer-token authentication from Phase 6. No frontend screens or mock workflows were changed. The current Atlas connection was verified with the running server before development. Automated writes and concurrency tests use isolated mocks. For live local testing of writes, use a disposable loopback MongoDB replica set (including a single-member development replica set). A standalone MongoDB instance does not support the transactions used by team and registration APIs.
+
+### Routes and permissions
+
+All paths below start with /api/v1. Use JSON bodies except for PNG uploads. Action routes shown without fields expect an empty JSON object. Team and registration path IDs are MongoDB ObjectIds. Tournament GET accepts an ID or slug. List endpoints return items, page, limit, and total. Page defaults to 1 and limit to 20, with limits of 1–100.
+
+| Method and path | Access and purpose |
+| --- | --- |
+| GET /teams, GET /teams/:teamId | Public active teams. List optionally filters by sport. |
+| POST /teams | Team manager or admin. Body: name, sport, optional location and description. Creator becomes owner and roster manager. |
+| PATCH /teams/:teamId | Owner, delegated manager, or admin. Partial update of name, location, or description. Sport is immutable. |
+| DELETE /teams/:teamId | Owner or admin. Soft-deactivates the team. Active registrations must be resolved first. |
+| GET /teams/:teamId/roster | Members, managers, or admins. Roster returns account references and positions without emails. |
+| POST /teams/:teamId/members | Team management permission. Body: userId and optional position. Account must be active. |
+| PATCH /teams/:teamId/members/:userId | Owner or admin. Body: role (member or manager). Owner role is protected. |
+| DELETE /teams/:teamId/members/:userId | Authorized manager or admin. Only the owner or an admin can remove a delegated manager. The owner is protected. |
+| POST /teams/:teamId/invitations | Authorized manager or admin. Body: active account userId. Creates an in-app invitation record. |
+| POST /teams/:teamId/requests | Signed-in user requests membership for their own account. |
+| GET /teams/inbox | Signed-in user lists their invitations and requests. |
+| GET /teams/:teamId/membership | Managers and admins see the team queue. Other users see only their own entries. |
+| POST /teams/:teamId/membership/:itemId/decision | Invitation recipient or authorized team manager for requests. Body: status (accepted or rejected). |
+| GET /tournaments | Public listings. Filters: sport, status, location, q (name contains), date (UTC, ends on or after), sort (start or updated). Signed-in owners can use mine=true. |
+| GET /tournaments/:tournamentId | Public listed tournaments. Drafts and private tournaments are visible only to their organizer or an admin. |
+| POST /tournaments | Organizer or admin saves a draft. |
+| PUT /tournaments/:tournamentId | Organizer who owns the draft, or admin. Replaces draft configuration. |
+| POST /tournaments/:tournamentId/publish | Owner organizer or admin publishes a draft before the tournament start. |
+| PATCH /tournaments/:tournamentId/status | Owner organizer or admin. Body: status. Invalid lifecycle transitions are rejected. |
+| POST /tournaments/:tournamentId/registrations | Signed-in applicant for an eligible public event. Body: optional note and teamId or partnerId as required by the event. |
+| GET /tournaments/:tournamentId/registrations | Tournament organizer or admin. Optional status filter. |
+| GET /tournaments/:tournamentId/participants | Tournament organizer or admin. Lists approved entries only. |
+| GET /registrations/me | Signed-in applicant or named pair participant sees their entries. |
+| GET /registrations/:registrationId | Applicant, named pair participant, owning organizer, or admin. |
+| PATCH /registrations/:registrationId/decision | Owning organizer only, before start. Body: status (approved or rejected). A rejection requires reason. |
+| POST /registrations/:registrationId/withdraw | Applicant withdraws before registration closes, while the entry and event are eligible. |
+| PUT and GET /teams/:teamId/logo | Optional PNG local storage. Write requires team management permission. Public active team logos are readable. |
+| PUT and GET /tournaments/:tournamentId/banner | Optional PNG local storage. Write requires owner organizer or admin. Private banners use the same access rules as their tournaments. |
+
+Draft create and replace accept name, slug, description, sport, visibility (public or private), format (single_elimination, round_robin, groups_then_knockout), entryType (team, individual, pair), capacity, opens, closes, start, end, location, venue, timezone, optional rules, and config. Dates are ISO UTC timestamps, such as 2027-01-14T09:30:00Z. Team entries also require minRoster and maxRoster. Config uses the applicable fields below. Extra fields, mislabeled formats and entry types, invalid date ordering, and out-of-range values are rejected.
+
+| Sport | Entry | Required config fields |
+| --- | --- | --- |
+| Cricket | team | overs, playingXI |
+| Football | team | duration, extraTime, penalties |
+| Badminton | individual or pair | bestOf, points |
+| Basketball | team | periods, periodLength, overtime |
+| Volleyball | team | bestOf, setPoints, decidingPoints |
+| Esports | team or individual | title, platform, region, bestOf |
+
+Team is indexed by owner, sport, and canonical name. TeamMembership uniquely references a team and user. TeamInvitation represents invitations and requests with one pending record per team/user. Tournament has a unique slug plus public filter indexes. TournamentRegistration uses partial unique indexes for team or participant identities while pending or approved. A transaction atomically reserves a place at submission and releases it after rejection or withdrawal. Approval rechecks active accounts and team size. Pending entries consume capacity. Pair applications require both users to have accounts, and Phase 7 does not yet add an independent partner-consent flow. Invitations do not send external messages. Private tournaments are excluded from public registrations. Fixture or bracket generation belongs to Phase 8.
+
+Image storage is disabled by default. LOCAL_MEDIA=true enables the backend/.local-media directory only for a development backend listening on loopback and using loopback MongoDB. Files must be image/png, at most 1 MiB and 2048 pixels per side. Responses return a resource URL rather than a filesystem path. Cloudinary is not installed or configured. Provisioning and server-side credentials require explicit approval. Existing Atlas credentials remain in backend/.env and are never needed by the frontend.
