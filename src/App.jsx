@@ -9,6 +9,7 @@ import { Landing } from './discovery/Landing'
 import { PublicLayout } from './discovery/PublicLayout'
 import { Discovery } from './discovery/Discovery'
 import { TournamentDetails } from './discovery/TournamentDetails'
+import { PlayerDashboard } from './discovery/PlayerDashboard'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -51,7 +52,7 @@ export default function App() {
           ? <AuthScreen key="reset" mode="reset" />
           : <Navigate to="/forgot-password" replace />} />
         <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
-          <Route path="/dashboard" element={user && <Dashboard user={user} />} />
+          <Route path="/dashboard" element={user && <PlayerDashboard user={user} />} />
           <Route path="/profile" element={user && <Profile user={user} />} />
           <Route path="/profile/edit" element={user && <EditProfile user={user} update={update} />} />
           <Route path="/settings" element={user && <Settings user={user} update={update} />} />
