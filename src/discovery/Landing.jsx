@@ -1,16 +1,7 @@
 import { Link } from 'react-router-dom'
-import { Card } from '../components'
 import stadium from './images/image_1.webp'
-import cricket from './images/image_2.webp'
-import football from './images/image_3.webp'
-import esports from './images/image_4.webp'
-
-const sports = [['Cricket', '#38bdf8'], ['Football', '#34d399'], ['Badminton', '#f472b6'], ['Basketball', '#fb923c'], ['Volleyball', '#facc15'], ['Esports', '#a78bfa']]
-const featured = [
-  ['Metro Premier T20 Cup', 'Cricket', cricket],
-  ['City Super League 2026', 'Football', football],
-  ['Valorant Spike Series', 'Esports', esports],
-]
+import { TournamentCard } from './TournamentCard'
+import { sports, tournaments } from './tournaments'
 
 export function Landing({ user }) {
   return (
@@ -40,12 +31,7 @@ export function Landing({ user }) {
       <section className="public-wrap public-section" aria-labelledby="featured-title">
         <div className="public-section-heading"><h2 id="featured-title">Featured tournaments</h2><Link to="/tournaments">View all tournaments →</Link></div>
         <div className="tournament-grid">
-          {featured.map(([title, sport, image]) => (
-            <Card key={title} className="tournament-card">
-              <img src={image} alt="" loading="lazy" />
-              <div><p>{sport} · Demo</p><h3>{title}</h3><Link to={'/tournaments?q=' + encodeURIComponent(title)}>Explore {title}</Link></div>
-            </Card>
-          ))}
+          {tournaments.slice(0, 3).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}
         </div>
       </section>
     </>

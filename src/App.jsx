@@ -7,6 +7,8 @@ import { AccountLayout, Dashboard, EditProfile, Profile, Settings } from './acco
 import './account/account.css'
 import { Landing } from './discovery/Landing'
 import { PublicLayout } from './discovery/PublicLayout'
+import { Discovery } from './discovery/Discovery'
+import { TournamentDetails } from './discovery/TournamentDetails'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -37,7 +39,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<PublicLayout user={user} />}><Route index element={<Landing user={user} />} /></Route>
+        <Route element={<PublicLayout user={user} />}>
+          <Route index element={<Landing user={user} />} />
+          <Route path="/tournaments" element={<Discovery />} />
+          <Route path="/tournaments/:slug" element={<TournamentDetails />} />
+        </Route>
         <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={setUser} />} />
         <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={setUser} />} />
         <Route path="/forgot-password" element={<AuthScreen key="forgot" mode="forgot" onRequestReset={() => setResetRequested(true)} />} />

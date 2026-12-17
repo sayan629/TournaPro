@@ -43,3 +43,36 @@
   .hero-media img { aspect-ratio: 2; }
 }
 @media (max-width: 360px) { .sport-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.discovery-page { display: grid; gap: 18px; animation: account-enter 240ms ease-out; }
+.account-theme .discovery-filters { display: grid; grid-template-columns: 1.8fr repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+.discovery-filters > * { min-width: 0; }
+.sport-filters, .tournament-meta, .detail-navigation, .catalog-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sport-filters .button, .detail-navigation .button, .catalog-pages .button { width: auto; }
+.catalog-pages { justify-content: center; gap: 16px; }
+.tournament-card .tournament-sport-cover { display: grid; align-items: end; height: 160px; padding: 16px; color: var(--sport); background: var(--raised); border-bottom: 2px solid var(--sport); font: 700 26px var(--font-display); }
+.tournament-card .tournament-meta { justify-content: space-between; font-size: 12px; padding: 0; }
+.tournament-card .tournament-card-body h2, .tournament-card .tournament-card-body h3 { margin: 4px 0 8px; font: 700 18px var(--font-display); }
+.public-site .tournament-card-body a { color: var(--color-text); }
+.public-site .tournament-card-body a:hover { color: var(--color-focus); }
+.tournament-card-body p + p { margin-top: 4px; }
+.detail-hero { padding-block: 32px; }
+.detail-hero .tournament-meta { margin-block: 16px 10px; font-size: 12px; }
+.public-site .detail-hero h1 { font-size: clamp(28px, 3.2vw, 40px); }
+.detail-no-image { grid-template-columns: 1fr; }
+.tournament-facts { margin-bottom: 20px; display: grid; gap: 8px; }
+.tournament-facts dt { font-size: 12px; color: var(--muted); }
+.tournament-facts dd { margin: 0; }
+.detail-banner { width: 100%; height: 224px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
+.detail-navigation { padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail-grid td, .detail-grid th { border-color: var(--border); font-size: 13px; }
+.detail-participants { list-style: disc; padding-left: 20px; }
+.detail-participants li + li { margin-top: 8px; }
+.detail-lists { display: grid; gap: 16px; }
+.detail-lists h3 { font-weight: 700; margin-bottom: 6px; }
+@media (max-width: 980px) { .account-theme .discovery-filters { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 700px) {
+  .detail-grid { grid-template-columns: 1fr; }
+  .detail-banner { height: 170px; }
+  .discovery-filters .field:first-child { grid-column: 1 / -1; }
+}
