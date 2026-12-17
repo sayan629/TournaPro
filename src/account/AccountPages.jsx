@@ -21,6 +21,8 @@ export function AccountLayout({ user, signOut }) {
           <NavLink onClick={() => setMenu(false)} to="/settings">Settings</NavLink>
           <NavLink onClick={() => setMenu(false)} to="/teams">My teams</NavLink>
           <NavLink onClick={() => setMenu(false)} to="/registrations">My registrations</NavLink>
+          <NavLink onClick={() => setMenu(false)} to="/notifications">Notifications</NavLink>
+          <Link to="/announcements">Announcements</Link>
           {user.role === 'organizer' && <NavLink onClick={() => setMenu(false)} to="/organizer">Organizer</NavLink>}
           {user.role === 'admin' && <NavLink onClick={() => setMenu(false)} to="/admin">Administration</NavLink>}
           <Link to="/tournaments">Explore tournaments</Link>

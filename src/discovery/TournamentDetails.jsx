@@ -70,7 +70,7 @@ function TournamentView({ event, user }) {
         <div className="detail-grid">
           <Card><h2>{sections[section]}</h2><DetailPanel event={event} section={section} /></Card>
           {section === 3 ? <Card><h2>Tournament overview</h2><p>{event.description}</p></Card> :
-            <Card><h2>Announcements</h2><p>{event.announcement || 'No announcements yet.'}</p></Card>}
+            <Card><h2>Announcements</h2>{event.announcement && <p>{event.announcement}</p>}<Link to={'/announcements?tournament=' + event.slug}>Browse announcements</Link></Card>}
         </div>
       </section>
     </>

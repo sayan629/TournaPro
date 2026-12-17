@@ -21,6 +21,9 @@ import { Fixtures, MatchDetails } from './competition/Fixtures'
 import { MatchCentre, ScorePanel } from './competition/MatchCentre'
 import { Bracket, Standings, Statistics } from './competition/CompetitionResults'
 import { canManageFixture, demoFixtures } from './competition/fixtureData'
+import { AnnouncementDetails, Announcements, Notifications } from './communications/Communications'
+import { demoAnnouncements, demoNotices, makeNotice } from './communications/messageData'
+import { emailKey } from './management/teamData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -38,6 +41,8 @@ export default function App() {
   const [events, setEvents] = useState(managedSeed)
   const [registrations, setRegistrations] = useState(demoRegistrations)
   const [fixtures, setFixtures] = useState(demoFixtures)
+  const [announcements, setAnnouncements] = useState(demoAnnouncements)
+  const [notices, setNotices] = useState(demoNotices)
   const [bracketDecisions, setBracketDecisions] = useState({})
   const publicEvents = [
     ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
@@ -56,7 +61,40 @@ export default function App() {
     setNotice(message)
   }
 
+  function addNotice(fields) {
+    const next = makeNotice(fields)
+    setNotices(current => [next, ...current])
+  }
+
+  function markNotices(ids, read) {
+    const email = emailKey(user.email)
+    setNotices(current => current.map(item => ids.includes(item.id) ?
+      { ...item, readBy: read ? [...new Set([...item.readBy, email])] : item.readBy.filter(value => value !== email) } : item))
+  }
+
+  function publishAnnouncement(fields) {
+    const event = competitionEvents.find(item => item.slug === fields.slug)
+    if (!canManageFixture(user, event)) return
+    const item = { ...fields, id: crypto.randomUUID(), date: new Date().toISOString().slice(0, 10), author: user.name }
+    setAnnouncements(current => [item, ...current])
+    if (publicEvents.some(entry => entry.slug === fields.slug)) addNotice({
+      title: item.title, category: 'Announcement', body: event.name, href: '/announcements/' + item.id,
+    })
+  }
+
   function saveTeam(team) {
+    const previous = teams.find(item => item.id === team.id)
+    for (const item of team.membership) {
+      const old = previous?.membership.find(entry => entry.email === item.email && entry.type === item.type)
+      if (old?.status === item.status) continue
+      if (item.status === 'Pending' && item.type === 'Invitation') addNotice({
+        to: item.email, title: team.name + ' invited you', body: 'Open My Teams to respond.', category: 'Teams', href: '/teams',
+      })
+      if (item.type === 'Request') addNotice({
+        to: item.status === 'Pending' ? team.owner : item.email, title: 'Membership request · ' + item.status,
+        category: 'Teams', body: team.name, href: item.status === 'Pending' ? '/teams/' + team.id : '/teams',
+      })
+    }
     setTeams(current => current.some(item => item.id === team.id) ?
       current.map(item => item.id === team.id ? team : item) : [...current, team])
   }
@@ -67,11 +105,27 @@ export default function App() {
   }
 
   function saveRegistration(registration) {
+    const before = registrations.find(item => item.id === registration.id)
+    const event = events.find(item => item.slug === registration.slug)
+    if (event && before?.status !== registration.status) {
+      addNotice({ to: registration.owner, category: 'Registration', title: 'Registration · ' + registration.status,
+        body: event.name, href: '/registrations' })
+      if (!before) addNotice({ to: event.owner, category: 'Registration', title: 'Registration awaiting review',
+        body: registration.title + ' · ' + event.name, href: '/organizer/tournaments/' + event.slug + '/registrations' })
+    }
     setRegistrations(current => current.some(item => item.id === registration.id) ?
       current.map(item => item.id === registration.id ? registration : item) : [...current, registration])
   }
 
   function saveFixture(fixture) {
+    const before = fixtures.find(item => item.id === fixture.id)
+    const publicMatch = publicEvents.some(event => event.slug === fixture.slug)
+    if ((!before || before.start !== fixture.start || before.venue !== fixture.venue || before.status !== fixture.status ||
+        before.score !== fixture.score) && publicMatch) addNotice({
+      title: !before ? 'Fixture scheduled' : fixture.status === 'Completed' ? 'Result published' :
+        fixture.status === 'Cancelled' ? 'Match cancelled' : before.start !== fixture.start || before.venue !== fixture.venue ? 'Match rescheduled' : 'Match updated',
+      category: 'Matches', body: fixture.sides.join(' vs '), href: '/matches/' + fixture.id,
+    })
     setFixtures(current => current.some(item => item.id === fixture.id) ?
       current.map(item => item.id === fixture.id ? fixture : item) : [...current, fixture])
   }
@@ -87,6 +141,8 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
+          <Route path="/announcements" element={<Announcements user={user} events={competitionEvents} announcements={announcements} publish={publishAnnouncement} />} />
+          <Route path="/announcements/:id" element={<AnnouncementDetails events={competitionEvents} announcements={announcements} />} />
           <Route path="/fixtures" element={<Fixtures events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
           <Route path="/bracket" element={<Bracket events={competitionEvents} fixtures={fixtures} user={user} decisions={bracketDecisions} setDecisions={setBracketDecisions} />} />
           <Route path="/standings" element={<Standings events={competitionEvents} fixtures={fixtures} />} />
@@ -104,6 +160,7 @@ export default function App() {
           ? <AuthScreen key="reset" mode="reset" />
           : <Navigate to="/forgot-password" replace />} />
         <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
+          <Route path="/notifications" element={user && <Notifications user={user} notices={notices} mark={markNotices} />} />
           <Route path="/dashboard" element={user && <PlayerDashboard user={user} />} />
           <Route path="/registrations" element={user && <MyRegistrations user={user} events={events} registrations={registrations} saveRegistration={saveRegistration} />} />
           <Route path="/tournaments/:slug/register" element={user && <RegisterTournament user={user} events={events} teams={teams} registrations={registrations} saveRegistration={saveRegistration} />} />

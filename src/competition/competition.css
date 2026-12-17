@@ -46,3 +46,10 @@
   .bracket-grid, .competition-stat-grid { grid-template-columns: 1fr; }
   .bracket-round:not(.is-current) { display: none; }
 }
+.notification-row { padding: 14px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.notification-row.is-read .badge { background: var(--raised); color: var(--muted); }
+.notification-row h2 { margin: 5px 0; }
+.announcement-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 16px; align-items: start; }
+.announcement-preview h3 { font: 700 17px var(--font-display); margin-block: 4px; }
+.announcement-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .announcement-grid { grid-template-columns: 1fr; } }
