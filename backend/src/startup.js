@@ -3,11 +3,17 @@ import { createApp } from './app.js'
 import { readAuthConfig, readConfig } from './config.js'
 import { openDatabase } from './database.js'
 import { createAuth } from './auth.js'
-import { mongoAuthStore } from './auth-models.js'
+import { authModels, mongoAuthStore } from './auth-models.js'
+import { teamModels } from './competition/team-models.js'
+import { createTeamRoutes } from './competition/teams.js'
 
 async function createRoutes(database, config) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
-  return api => api.use('/auth', auth.router)
+  const models = { ...authModels(database), ...await teamModels(database) }
+  return api => {
+    api.use('/auth', auth.router)
+    api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
+  }
 }
 
 export async function startServer(config, { connect = openDatabase, routes = createRoutes, log = entry => console.log(JSON.stringify(entry)) } = {}) {
