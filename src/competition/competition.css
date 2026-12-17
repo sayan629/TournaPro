@@ -28,3 +28,21 @@
 .score-editor fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
 .score-editor legend { padding: 0 6px; color: var(--muted); font-weight: 700; }
 @media (max-width: 420px) { .score-tiles > div, .cricket-innings > section { padding: 10px; } }
+.bracket-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; align-items: center; }
+.bracket-round { min-width: 0; display: grid; gap: 12px; }
+.bracket-round h2 { color: var(--color-focus); margin: 0; }
+.account-theme .bracket-match { padding: 12px; }
+.bracket-match ul { display: grid; margin: 6px 0; }
+.bracket-match li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.bracket-match li.winner { color: var(--color-focus); }
+.bracket-actions, .competition-stat-grid { display: grid; gap: 10px; }
+.competition-page .bracket-mobile-tabs { display: none; }
+.competition-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.score-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding-block: 12px; }
+.score-metrics dt { color: var(--muted); font-size: 12px; }
+.score-metrics dd { color: var(--color-focus); font: 700 25px var(--font-display); }
+@media (max-width: 700px) {
+  .competition-page .bracket-mobile-tabs { display: flex; }
+  .bracket-grid, .competition-stat-grid { grid-template-columns: 1fr; }
+  .bracket-round:not(.is-current) { display: none; }
+}

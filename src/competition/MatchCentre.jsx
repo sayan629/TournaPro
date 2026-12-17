@@ -146,7 +146,7 @@ export function MatchCentre({ events, fixtures }) {
   const [sport, setSport] = useState('Cricket')
   const matches = fixtures.filter(item => item.sport === sport && events.some(event => event.slug === item.slug))
   return <div className="public-wrap public-section competition-page">
-    <h1>Match centre</h1><p>Demo scores and match information for all six sports.</p>
+    <h1>Match centre</h1><div className="account-actions"><Link to="/fixtures">Fixtures</Link><Link to="/bracket">Knockout bracket</Link><Link to="/standings">League standings</Link><Link to="/statistics">Statistics</Link></div>
     <div className="sport-filters" role="group" aria-label="Match centre sports">
       {sports.map(([name]) => <Button key={name} secondary={sport !== name} aria-pressed={sport === name} onClick={() => setSport(name)}>{name}</Button>)}
     </div>

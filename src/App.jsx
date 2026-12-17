@@ -19,6 +19,7 @@ import { MyRegistrations, RegisterTournament, RegistrationReview } from './manag
 import { demoRegistrations } from './management/registrationData'
 import { Fixtures, MatchDetails } from './competition/Fixtures'
 import { MatchCentre, ScorePanel } from './competition/MatchCentre'
+import { Bracket, Standings, Statistics } from './competition/CompetitionResults'
 import { canManageFixture, demoFixtures } from './competition/fixtureData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
@@ -37,6 +38,7 @@ export default function App() {
   const [events, setEvents] = useState(managedSeed)
   const [registrations, setRegistrations] = useState(demoRegistrations)
   const [fixtures, setFixtures] = useState(demoFixtures)
+  const [bracketDecisions, setBracketDecisions] = useState({})
   const publicEvents = [
     ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
     ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft').map(event => ({
@@ -86,6 +88,9 @@ export default function App() {
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
           <Route path="/fixtures" element={<Fixtures events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
+          <Route path="/bracket" element={<Bracket events={competitionEvents} fixtures={fixtures} user={user} decisions={bracketDecisions} setDecisions={setBracketDecisions} />} />
+          <Route path="/standings" element={<Standings events={competitionEvents} fixtures={fixtures} />} />
+          <Route path="/statistics" element={<Statistics events={competitionEvents} fixtures={fixtures} />} />
           <Route path="/matches" element={<MatchCentre events={competitionEvents} fixtures={fixtures} />} />
           <Route path="/matches/:id" element={<MatchDetails events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture}
             renderScore={(fixture, event, writable) => <ScorePanel key={fixture.id} fixture={fixture} event={event} writable={writable} save={saveFixture} />} />} />

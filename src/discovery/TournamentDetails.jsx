@@ -54,6 +54,8 @@ function TournamentView({ event, user }) {
               {!registrationIssue(event) && <Link className="button" to={user ? '/tournaments/' + event.slug + '/register' : '/login'}
                 state={{ registrationSlug: event.slug }}>{user ? 'Register ' + event.entryType.toLowerCase() : 'Sign in to register'}</Link>}
               <Link className="button secondary" to={'/fixtures?tournament=' + event.slug}>View fixtures</Link>
+              {['Round robin', 'Group stage and knockout'].includes(event.format) && <Link className="button secondary" to={'/standings?tournament=' + event.slug}>League standings</Link>}
+              {event.slug === 'valorant-spike-series' && <Link className="button secondary" to="/bracket">Knockout bracket</Link>}
               <Button secondary onClick={copyLink}>Copy tournament link</Button>
             </div>
             {share && <Feedback>{share}</Feedback>}
