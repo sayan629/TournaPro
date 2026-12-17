@@ -1,4 +1,6 @@
 import { once } from 'node:events'
+import { rateLimit } from 'express-rate-limit'
+import { ApiError } from './http.js'
 import { createApp } from './app.js'
 import { readAuthConfig, readConfig } from './config.js'
 import { openDatabase } from './database.js'
@@ -8,14 +10,23 @@ import { teamModels } from './competition/team-models.js'
 import { createTeamRoutes } from './competition/teams.js'
 import { tournamentModel } from './competition/tournament-model.js'
 import { createTournamentRoutes } from './competition/tournaments.js'
+import { registrationModel } from './competition/registration-model.js'
+import { createRegistrationRoutes } from './competition/registrations.js'
 
 async function createRoutes(database, config) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
-  const models = { ...authModels(database), ...await teamModels(database), Tournament: await tournamentModel(database) }
+  const models = { ...authModels(database), ...await teamModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const limit = rateLimit({
+    windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
+    skip: req => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
+    handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many changes. Try again later.')),
+  })
   return api => {
+    api.use(['/teams', '/tournaments', '/registrations'], limit)
     api.use('/auth', auth.router)
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
+    api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate }))
   }
 }
 
