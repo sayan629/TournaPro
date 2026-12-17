@@ -18,24 +18,28 @@ import { matchModels } from './matches/models.js'
 import { createFixtureRoutes } from './matches/fixtures.js'
 import { createMatchRoutes } from './matches/match-routes.js'
 import { createStandingsRoutes, refreshStandings } from './matches/standings.js'
+import { communicationModels } from './realtime/models.js'
+import { createCommunicationRoutes, createNoticeWriter } from './realtime/notifications.js'
 
 async function createRoutes(database, config) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
-  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const notify = createNoticeWriter(models)
   const limit = rateLimit({
     windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
     skip: req => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
     handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many changes. Try again later.')),
   })
   return api => {
-    api.use(['/teams', '/tournaments', '/registrations', '/matches'], limit)
+    api.use(['/teams', '/tournaments', '/registrations', '/matches', '/notifications'], limit)
     api.use('/auth', auth.router)
-    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate }))
+    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
-    api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, recalculate: refreshStandings }))
+    api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, notify, recalculate: refreshStandings }))
     api.use(createStandingsRoutes({ models, authenticate: auth.authenticate }))
-    api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, recalculate: refreshStandings }))
-    api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate }))
+    api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, notify, recalculate: refreshStandings }))
+    api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify }))
+    api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
   }
 }

@@ -14,15 +14,15 @@ function clean(event) {
   return view
 }
 
-export function createTournamentRoutes({ Tournament, authenticate, clock = () => new Date() }) {
+export function createTournamentRoutes({ Tournament, authenticate, database, notify = async () => [], changed = () => {}, clock = () => new Date() }) {
   const router = Router()
   const managerRole = requireRole('organizer', 'admin')
 
-  async function writable(req, fields, extra = {}) {
+  async function writable(req, fields, extra = {}, session) {
     try {
       const result = await Tournament.findOneAndUpdate({
         _id: id(req.params.tournamentId), ...(req.auth.user.role !== 'admin' && { owner: uid(req) }), ...extra,
-      }, fields, { returnDocument: 'after', runValidators: true })
+      }, fields, { returnDocument: 'after', runValidators: true, session })
       if (result) return result
       const event = await Tournament.findById(req.params.tournamentId).lean()
       if (!event) missing('Tournament')
@@ -32,6 +32,17 @@ export function createTournamentRoutes({ Tournament, authenticate, clock = () =>
       if (error.code === 11000) conflict('This tournament slug is already in use.')
       throw error
     }
+  }
+
+  async function changeStatus(req, fields, extra) {
+    if (!database) return writable(req, fields, extra)
+    const { event, update } = await database.transaction(async session => {
+      const event = await writable(req, fields, extra, session)
+      const update = { type: 'tournament.updated', tournament: String(event._id), status: event.status }
+      return { event, update: { ...update, recipients: await notify(update, session) } }
+    })
+    await changed(update)
+    return event
   }
 
   router.get('/', optionalAuth(authenticate), async (req, res) => {
@@ -81,7 +92,7 @@ export function createTournamentRoutes({ Tournament, authenticate, clock = () =>
     if (!event) missing('Tournament')
     if (!canManageTournament(req.auth.user, event)) forbidden()
     if (event.status !== 'draft') conflict('Only a draft can be published.')
-    const updated = await writable(req, { status: publishState(event, clock()) }, { status: 'draft', updatedAt: event.updatedAt })
+    const updated = await changeStatus(req, { status: publishState(event, clock()) }, { status: 'draft', updatedAt: event.updatedAt })
     respond(res, clean(updated))
   })
 
@@ -93,7 +104,7 @@ export function createTournamentRoutes({ Tournament, authenticate, clock = () =>
     const status = nextStatus(event, target, clock())
     const fields = status === 'suspended' ? { $set: { status, resumeStatus: event.status } } :
       { $set: { status }, $unset: { resumeStatus: '' } }
-    respond(res, clean(await writable(req, fields, { status: event.status, updatedAt: event.updatedAt })))
+    respond(res, clean(await changeStatus(req, fields, { status: event.status, updatedAt: event.updatedAt })))
   })
   return router
 }

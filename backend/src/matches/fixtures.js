@@ -20,14 +20,15 @@ export async function lockEvent(models, tournament, user, session) {
   return event
 }
 
-export function createFixtureRoutes({ database, models, authenticate, changed = () => {}, recalculate = async () => {} }) {
+export function createFixtureRoutes({ database, models, authenticate, changed = () => {}, notify = async () => [], recalculate = async () => {} }) {
   const router = Router()
   const { TournamentRegistration, Match, Group, MatchAudit } = models
 
   router.post('/tournaments/:tournamentId/fixtures/generate', authenticate, async (req, res) => {
     object(req.body, [])
     const tournament = id(req.params.tournamentId)
-    let result
+    let result, recipients
+    const update = { type: 'fixtures.published', tournament }
     try {
       result = await database.transaction(async session => {
         const event = await lockEvent(models, tournament, req.auth.user, session)
@@ -41,13 +42,14 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
         event.fixturesGeneratedAt = new Date()
         await event.save({ session })
         await recalculate(models, event, session)
+        recipients = await notify(update, session)
         return { fixtures: plan.matches.length, groups: plan.groups.length }
       })
     } catch (error) {
       if (error.code === 11000) conflict('Fixtures have already been generated.')
       throw error
     }
-    await changed({ type: 'fixtures.published', tournament })
+    await changed({ ...update, recipients })
     respond(res, result, 201)
   })
 
@@ -75,6 +77,7 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
     const scheduledAt = isoTime(body.scheduledAt, 'match time')
     const venue = text(body.venue, 'venue', 150)
     const reason = body.reason === undefined ? undefined : text(body.reason, 'reason', 400)
+    let update
     const match = await database.transaction(async session => {
       const snapshot = await Match.findById(matchId).session(session)
       if (!snapshot) missing('Match')
@@ -91,9 +94,11 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
       await snapshot.save({ session })
       await MatchAudit.create([{ match: matchId, actor: uid(req), action: before.scheduledAt ? 'rescheduled' : 'scheduled',
         before, after: { scheduledAt, venue }, reason }], { session })
+      update = { type: before.scheduledAt ? 'fixture.rescheduled' : 'fixture.scheduled', tournament: String(event._id), match: matchId }
+      update.recipients = await notify(update, session)
       return snapshot
     })
-    await changed({ type: 'fixture.scheduled', tournament: String(match.tournament), match: matchId })
+    await changed(update)
     respond(res, match)
   })
   return router

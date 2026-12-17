@@ -40,7 +40,7 @@ async function advance(models, match, event, session) {
   await next.save({ session })
 }
 
-export function createMatchRoutes({ database, models, authenticate, changed = () => {}, recalculate = async () => {} }) {
+export function createMatchRoutes({ database, models, authenticate, changed = () => {}, notify = async () => [], recalculate = async () => {} }) {
   const router = Router()
   const { Match, MatchAudit } = models
   router.post('/matches/:matchId/actions', authenticate, async (req, res) => {
@@ -49,6 +49,7 @@ export function createMatchRoutes({ database, models, authenticate, changed = ()
     const action = choice(data.action, actions, 'match action')
     const reason = data.reason !== undefined || action === 'cancel' ? text(data.reason, 'reason', 400) : undefined
     if (data.score !== undefined && !['score', 'complete'].includes(action)) conflict('Score is only allowed for score and complete actions.')
+    let update
     const match = await database.transaction(async session => {
       const document = await Match.findById(matchId).session(session)
       if (!document) missing('Match')
@@ -69,9 +70,11 @@ export function createMatchRoutes({ database, models, authenticate, changed = ()
       await MatchAudit.create([{ match: matchId, actor: uid(req), action, previousStatus, status, before, after: document.score, reason }], { session })
       if (action === 'complete' && document.stage === 'knockout') await advance(models, document, event, session)
       if (['complete', 'cancel'].includes(action) && document.stage !== 'knockout') await recalculate(models, event, session)
+      update = { type: 'match.' + action, tournament: String(event._id), match: matchId, status }
+      update.recipients = await notify(update, session)
       return document
     })
-    await changed({ type: 'match.' + action, tournament: String(match.tournament), match: matchId })
+    await changed(update)
     respond(res, match)
   })
 

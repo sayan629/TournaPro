@@ -30,7 +30,7 @@ function view(record) {
   return result
 }
 
-export function createRegistrationRoutes({ connection, models, authenticate, clock = () => new Date() }) {
+export function createRegistrationRoutes({ connection, models, authenticate, notify = async () => [], changed = () => {}, clock = () => new Date() }) {
   const { Team, TeamMembership, Tournament, TournamentRegistration: Registration, User } = models
   const router = Router()
 
@@ -40,6 +40,12 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
       if (error.code === 11000) conflict('This team or participant already has an active entry in the tournament.')
       throw error
     }
+  }
+
+  async function registrationNotice(record, session) {
+    const update = { type: 'registration.changed', tournament: String(record.tournament),
+      registration: String(record._id), status: record.status }
+    return { ...update, recipients: await notify(update, session) }
   }
 
   async function tournament(tournamentId, session) {
@@ -80,6 +86,7 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
     const data = object(req.body, ['teamId', 'partnerId', 'note'])
     const note = data.note === undefined ? undefined : text(data.note, 'registration note', 600, 0)
     const applicant = uid(req)
+    let update
     const created = await transaction(async session => {
       const event = await tournament(tournamentId, session)
       if (event.visibility !== 'public') missing('Tournament')
@@ -92,8 +99,10 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
       const [record] = await Registration.create([{
         ...entry, entryType: event.entryType, tournament: event._id, applicant, note,
       }], { session })
+      update = await registrationNotice(record, session)
       return record
     })
+    await changed(update)
     respond(res, view(created), 201)
   })
 
@@ -127,6 +136,7 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
     const data = object(req.body, ['status', 'reason'])
     const status = choice(data.status, ['approved', 'rejected'], 'decision')
     const reason = status === 'rejected' || data.reason !== undefined ? text(data.reason, 'review reason', 600) : undefined
+    let update
     const updated = await transaction(async session => {
       const item = await Registration.findById(registrationId).session(session)
       if (!item) missing('Registration')
@@ -146,14 +156,18 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
       item.reason = reason
       item.reviewedBy = uid(req)
       item.reviewedAt = clock()
-      return item.save({ session })
+      await item.save({ session })
+      update = await registrationNotice(item, session)
+      return item
     })
+    await changed(update)
     respond(res, view(updated))
   })
 
   router.post('/registrations/:registrationId/withdraw', authenticate, async (req, res) => {
     object(req.body, [])
     const registrationId = id(req.params.registrationId)
+    let update
     const updated = await transaction(async session => {
       const item = await Registration.findById(registrationId).session(session)
       if (!item) missing('Registration')
@@ -168,8 +182,11 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
       item.active = false
       item.status = 'withdrawn'
       item.withdrawnAt = now
-      return item.save({ session })
+      await item.save({ session })
+      update = await registrationNotice(item, session)
+      return item
     })
+    await changed(update)
     respond(res, view(updated))
   })
   return router
