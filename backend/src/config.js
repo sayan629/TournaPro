@@ -33,5 +33,6 @@ export function readAuthConfig(env = process.env) {
     secret,
     expiresIn: integer(env.JWT_EXPIRES_IN, 900, 'JWT_EXPIRES_IN', 60, 3600),
     bcryptRounds: integer(env.BCRYPT_ROUNDS, 12, 'BCRYPT_ROUNDS', 10, 14),
+    resetTtl: integer(env.RESET_TOKEN_TTL_SECONDS, 900, 'RESET_TOKEN_TTL_SECONDS', 60, 3600),
   }
 }

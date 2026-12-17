@@ -9,15 +9,16 @@ import { createApp } from '../src/app.js'
 import { createAuth } from '../src/auth.js'
 import { authModels } from '../src/auth-models.js'
 import { requireRole } from '../src/tokens.js'
+import { isLocalResetDatabase } from '../src/recovery.js'
 import { memoryAuthStore } from './memory-store.js'
 
 const password = 'synthetic-passphrase'
 
-async function harness(t) {
+async function harness(t, deliverReset) {
   let now = Date.now()
   const store = memoryAuthStore()
-  const config = { secret: randomBytes(48).toString('base64url'), bcryptRounds: 4, expiresIn: 60 }
-  const auth = await createAuth({ config, store, clock: () => now })
+  const config = { secret: randomBytes(48).toString('base64url'), bcryptRounds: 4, expiresIn: 60, resetTtl: 60 }
+  const auth = await createAuth({ config, store, clock: () => now, deliverReset })
   const app = createApp({ config: { origin: 'http://localhost:5173' }, databaseReady: () => true, log: () => {}, mountRoutes(api) {
     api.use('/auth', auth.router)
     api.get('/test-role', auth.authenticate, requireRole('admin'), (_req, res) => res.status(204).end())
@@ -106,4 +107,55 @@ test('Mongoose schema validates roles and defines unique emails and expiring ses
   candidate.role = 'superuser'
   await assert.rejects(candidate.validate(), /role/)
   await connection.destroy()
+})
+
+test('forgot-password does not disclose whether an email exists or claim delivery', async t => {
+  const { call } = await harness(t)
+  await call('/auth/register', { body: { fullName: 'Example Player', email: 'player@example.test', password } })
+  const known = await call('/auth/forgot-password', { body: { email: 'player@example.test' } })
+  const unknown = await call('/auth/forgot-password', { body: { email: 'unknown@example.test' } })
+  assert.equal(known.status, 202)
+  assert.equal(unknown.status, 202)
+  assert.deepEqual(known.result, unknown.result)
+  assert.deepEqual(known.result.data, { message: 'Email delivery is not configured.', delivery: 'not_configured' })
+})
+
+test('reset tokens are hashed, replaced on reissue, single-use, and revoke old sessions', async t => {
+  const outbox = []
+  const { call, store } = await harness(t, receipt => outbox.push(receipt))
+  const email = 'player@example.test'
+  await call('/auth/register', { body: { fullName: 'Example Player', email, password } })
+  const login = await call('/auth/login', { body: { email, password } })
+  const oldSession = login.result.data.accessToken
+  const requestReset = () => call('/auth/forgot-password', { body: { email } })
+  await requestReset()
+  await requestReset()
+  const expiredByReplacement = outbox[0].token
+  const token = outbox[1].token
+  const user = [...store.users.values()][0]
+  assert.match(user.resetTokenHash, /^[a-z0-9]{64}$/)
+  assert.notEqual(user.resetTokenHash, token)
+  const changed = 'new-synthetic-password'
+  const reset = candidate => call('/auth/reset-password', { body: { token: candidate, password: changed } })
+  assert.equal((await reset(expiredByReplacement)).status, 400)
+  const concurrent = await Promise.all([reset(token), reset(token)])
+  assert.deepEqual(concurrent.map(item => item.status).sort(), [200, 400])
+  assert.equal((await call('/auth/me', { token: oldSession })).status, 401)
+  assert.equal((await call('/auth/login', { body: { email, password } })).status, 401)
+  assert.equal((await call('/auth/login', { body: { email, password: changed } })).status, 200)
+})
+
+test('reset tokens expire at the configured deadline and the development CLI rejects remote databases', async t => {
+  const outbox = []
+  const { call, advance } = await harness(t, receipt => outbox.push(receipt))
+  const email = 'player@example.test'
+  await call('/auth/register', { body: { fullName: 'Example Player', email, password } })
+  await call('/auth/forgot-password', { body: { email } })
+  advance(60_001)
+  const result = await call('/auth/reset-password', { body: { token: outbox[0].token, password: 'new-synthetic-password' } })
+  assert.equal(result.result.error.code, 'INVALID_RESET_TOKEN')
+  assert.equal(isLocalResetDatabase('mongodb://127.0.0.1:27017/tournapro_dev'), true)
+  assert.equal(isLocalResetDatabase('mongodb://127.0.0.1:27017/production'), false)
+  assert.equal(isLocalResetDatabase('mongodb+srv://example.test/tournapro'), false)
+  assert.equal(isLocalResetDatabase('mongodb://localhost:27017/tournapro?replicaSet=other'), false)
 })

@@ -6,11 +6,13 @@ import bcrypt from 'bcrypt'
 import { ApiError, respond } from './http.js'
 import { publicUser } from './auth-models.js'
 import { createTokens } from './tokens.js'
+import { createRecovery } from './recovery.js'
 import { emailField, passwordField, validateBody } from './validation.js'
 
-export async function createAuth({ config, store, clock = Date.now }) {
+export async function createAuth({ config, store, clock = Date.now, deliverReset }) {
   const router = Router()
   const tokens = createTokens(config, store, clock)
+  const recovery = createRecovery({ config, store, clock })
   const dummyHash = await bcrypt.hash(randomBytes(32).toString('hex'), config.bcryptRounds)
   const throttle = rateLimit({
     windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -43,6 +45,29 @@ export async function createAuth({ config, store, clock = Date.now }) {
   router.post('/logout', tokens.authenticate, async (req, res) => {
     await store.deleteSession(req.auth.sessionId, String(req.auth.user._id))
     return res.status(204).end()
+  })
+
+  router.post('/forgot-password', throttle, validateBody(emailField()), async (req, res) => {
+    const { email } = req.validated
+    const token = await recovery.issue(email)
+    if (token && deliverReset) {
+      // Queue delivery if a trusted adapter is configured. A delivery failure
+      // must not distinguish registered addresses in the public response.
+      try { await deliverReset({ email, token }) }
+      catch { /* No provider is wired in Phase 6. */ }
+    }
+    return respond(res, {
+      message: deliverReset ? 'If an eligible account exists, a reset request can be processed.' : 'Email delivery is not configured.',
+      delivery: deliverReset ? 'configured' : 'not_configured',
+    }, 202)
+  })
+
+  router.post('/reset-password', throttle, validateBody(
+    body('token').isString().bail().matches(/^[A-Za-z0-9_-]{43}$/).withMessage('Enter the reset token.'),
+    passwordField(12)
+  ), async (req, res) => {
+    await recovery.reset(req.validated.token, req.validated.password)
+    return respond(res, { message: 'Password updated. Sign in again to continue.' })
   })
 
   return { router, authenticate: tokens.authenticate }

@@ -12,18 +12,23 @@ const userSchema = new Schema({
   status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
   emailVerified: { type: Boolean, default: false },
   sessionVersion: { type: Number, default: 0, min: 0, select: false },
+  resetTokenHash: { type: String, select: false },
+  resetTokenExpiresAt: { type: Date, select: false },
 }, {
   timestamps: true,
   toJSON: {
     transform(_document, result) {
       delete result.passwordHash
       delete result.sessionVersion
+      delete result.resetTokenHash
+      delete result.resetTokenExpiresAt
       return result
     },
   },
 })
 
 userSchema.index({ email: 1 }, { unique: true })
+userSchema.index({ resetTokenHash: 1 }, { unique: true, sparse: true })
 
 const sessionSchema = new Schema({
   _id: { type: String, required: true },
@@ -49,6 +54,21 @@ export async function mongoAuthStore(connection) {
     createSession: (id, userId, expiresAt) => Session.create({ _id: id, userId, expiresAt }),
     hasSession: async (id, userId, now) => Boolean(await Session.exists({ _id: id, userId, expiresAt: { $gt: now } })),
     deleteSession: (id, userId) => Session.deleteOne({ _id: id, userId }),
+    async setResetToken(email, hash, expiresAt) {
+      const result = await User.updateOne({ email, status: 'active' }, {
+        $set: { resetTokenHash: hash, resetTokenExpiresAt: expiresAt },
+      })
+      return result.matchedCount === 1
+    },
+    async consumeResetToken(hash, now, passwordHash) {
+      // An atomic update prevents token reuse and invalidates all previously issued sessions.
+      const result = await User.updateOne({ resetTokenHash: hash, resetTokenExpiresAt: { $gt: now }, status: 'active' }, {
+        $set: { passwordHash },
+        $unset: { resetTokenHash: '', resetTokenExpiresAt: '' },
+        $inc: { sessionVersion: 1 },
+      })
+      return result.modifiedCount === 1
+    },
   }
 }
 

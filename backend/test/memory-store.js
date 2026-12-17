@@ -14,6 +14,22 @@ export function memoryAuthStore() {
     },
     async findByEmail(email) { return [...users.values()].find(user => user.email === email) },
     async findUser(id) { return users.get(id) },
+    async setResetToken(email, hash, expiresAt) {
+      const user = [...users.values()].find(entry => entry.email === email && entry.status === 'active')
+      if (!user) return false
+      Object.assign(user, { resetTokenHash: hash, resetTokenExpiresAt: expiresAt })
+      return true
+    },
+    async consumeResetToken(hash, now, passwordHash) {
+      const user = [...users.values()].find(entry =>
+        entry.resetTokenHash === hash && entry.resetTokenExpiresAt > now && entry.status === 'active')
+      if (!user) return false
+      delete user.resetTokenHash
+      delete user.resetTokenExpiresAt
+      user.passwordHash = passwordHash
+      user.sessionVersion++
+      return true
+    },
     async createSession(id, userId, expiresAt) { sessions.set(id, { userId, expiresAt }) },
     async hasSession(id, userId, now) {
       const session = sessions.get(id)
