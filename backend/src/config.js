@@ -21,6 +21,9 @@ export function readConfig(env = process.env) {
   }
   return {
     mode, mongoUri, origin,
+    localMedia: env.LOCAL_MEDIA === 'true' && mode === 'development' &&
+      /^(127\.0\.0\.1|localhost)$/.test(env.HOST || '127.0.0.1') &&
+      /^mongodb:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//.test(mongoUri),
     host: env.HOST || '127.0.0.1',
     port: integer(env.PORT, 4000, 'PORT', 1, 65535),
   }
