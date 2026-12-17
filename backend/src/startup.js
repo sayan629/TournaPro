@@ -1,4 +1,5 @@
 import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { rateLimit } from 'express-rate-limit'
 import { ApiError } from './http.js'
 import { createApp } from './app.js'
@@ -20,10 +21,12 @@ import { createMatchRoutes } from './matches/match-routes.js'
 import { createStandingsRoutes, refreshStandings } from './matches/standings.js'
 import { communicationModels } from './realtime/models.js'
 import { createCommunicationRoutes, createNoticeWriter } from './realtime/notifications.js'
+import { attachRealtime } from './realtime/sockets.js'
 
-async function createRoutes(database, config) {
+async function createRoutes(database, config, { configureRealtime, changed }) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
   const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  configureRealtime({ verifyToken: auth.verifyToken, models })
   const notify = createNoticeWriter(models)
   const limit = rateLimit({
     windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -33,13 +36,13 @@ async function createRoutes(database, config) {
   return api => {
     api.use(['/teams', '/tournaments', '/registrations', '/matches', '/notifications'], limit)
     api.use('/auth', auth.router)
-    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify }))
+    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify, changed }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
-    api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, notify, recalculate: refreshStandings }))
+    api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))
     api.use(createStandingsRoutes({ models, authenticate: auth.authenticate }))
-    api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, notify, recalculate: refreshStandings }))
-    api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify }))
-    api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify }))
+    api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))
+    api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify, changed }))
+    api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
   }
 }
@@ -48,15 +51,22 @@ export async function startServer(config, { connect = openDatabase, routes = cre
   const database = await connect(config.mongoUri)
   database.on('error', error => log({ event: 'database_error', type: error.name }))
   try {
-    const mountRoutes = await routes(database, config)
+    let realtimeOptions, realtime
+    const mountRoutes = await routes(database, config, {
+      configureRealtime: options => { realtimeOptions = options },
+      changed: update => realtime?.publish(update),
+    })
     const app = createApp({ config, databaseReady: () => database.readyState === 1, mountRoutes, log })
-    const server = app.listen(config.port, config.host)
+    const server = createServer(app)
+    if (realtimeOptions) realtime = attachRealtime(server, { ...realtimeOptions, origin: config.origin, log })
+    server.listen(config.port, config.host)
     await once(server, 'listening')
     return {
       server,
       async close() {
         try {
-          await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+          if (realtime) await realtime.close()
+          else await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
         } finally {
           await database.close()
         }

@@ -70,5 +70,5 @@ export async function createAuth({ config, store, clock = Date.now, deliverReset
     return respond(res, { message: 'Password updated. Sign in again to continue.' })
   })
 
-  return { router, authenticate: tokens.authenticate }
+  return { router, authenticate: tokens.authenticate, verifyToken: tokens.verify }
 }
