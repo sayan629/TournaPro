@@ -14,20 +14,23 @@ import { registrationModel } from './competition/registration-model.js'
 import { createRegistrationRoutes } from './competition/registrations.js'
 import { createMediaRoutes } from './competition/media.js'
 import { createLocalMedia } from './competition/media-store.js'
+import { matchModels } from './matches/models.js'
+import { createFixtureRoutes } from './matches/fixtures.js'
 
 async function createRoutes(database, config) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
-  const models = { ...authModels(database), ...await teamModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
   const limit = rateLimit({
     windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
     skip: req => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
     handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many changes. Try again later.')),
   })
   return api => {
-    api.use(['/teams', '/tournaments', '/registrations'], limit)
+    api.use(['/teams', '/tournaments', '/registrations', '/matches'], limit)
     api.use('/auth', auth.router)
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
+    api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate }))
     api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
   }

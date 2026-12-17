@@ -1,0 +1,99 @@
+import { Router } from 'express'
+import { respond } from '../http.js'
+import { choice, conflict, forbidden, id, list, missing, object, optionalAuth, paging, same, text, uid } from '../competition/validation.js'
+import { canManageTournament, isPublicTournament } from '../competition/tournaments.js'
+import { isoTime } from '../competition/tournament-rules.js'
+import { generatePlan } from './fixture-plan.js'
+
+export async function visibleEvent(models, tournament, user) {
+  const event = await models.Tournament.findById(tournament).lean()
+  if (!event || (!isPublicTournament(event) && !canManageTournament(user, event))) missing('Tournament')
+  return event
+}
+
+export async function lockEvent(models, tournament, user, session) {
+  const event = await models.Tournament.findOneAndUpdate({ _id: tournament }, { $inc: { fixtureRevision: 1 } },
+    { session, returnDocument: 'after' })
+  if (!event) missing('Tournament')
+  if (user.role !== 'organizer' || !same(event.owner, user._id)) forbidden()
+  if (!['registration_closed', 'ongoing'].includes(event.status)) conflict('Close registration before managing fixtures.')
+  return event
+}
+
+export function createFixtureRoutes({ database, models, authenticate, changed = () => {} }) {
+  const router = Router()
+  const { TournamentRegistration, Match, Group, MatchAudit } = models
+
+  router.post('/tournaments/:tournamentId/fixtures/generate', authenticate, async (req, res) => {
+    object(req.body, [])
+    const tournament = id(req.params.tournamentId)
+    let result
+    try {
+      result = await database.transaction(async session => {
+        const event = await lockEvent(models, tournament, req.auth.user, session)
+        if (event.fixturesGeneratedAt) conflict('Fixtures have already been generated.')
+        if (await TournamentRegistration.exists({ tournament, status: 'pending' }).session(session)) conflict('Resolve pending registrations first.')
+        const accepted = await TournamentRegistration.find({ tournament, status: 'approved' }, '_id')
+          .sort({ createdAt: 1, _id: 1 }).limit(65).session(session).lean()
+        const plan = generatePlan(event.format, accepted.map(item => item._id))
+        if (plan.groups.length) await Group.insertMany(plan.groups.map(item => ({ tournament, ...item })), { session })
+        await Match.insertMany(plan.matches.map(item => ({ tournament, ...item })), { session })
+        event.fixturesGeneratedAt = new Date()
+        await event.save({ session })
+        return { fixtures: plan.matches.length, groups: plan.groups.length }
+      })
+    } catch (error) {
+      if (error.code === 11000) conflict('Fixtures have already been generated.')
+      throw error
+    }
+    await changed({ type: 'fixtures.published', tournament })
+    respond(res, result, 201)
+  })
+
+  router.get('/tournaments/:tournamentId/fixtures', optionalAuth(authenticate), async (req, res) => {
+    const tournament = id(req.params.tournamentId)
+    await visibleEvent(models, tournament, req.auth?.user)
+    const params = paging(req.query, ['stage', 'group', 'status'])
+    const filter = { tournament }
+    if (req.query.stage !== undefined) filter.stage = choice(req.query.stage, ['league', 'group', 'knockout'], 'stage')
+    if (req.query.group !== undefined) filter.group = text(req.query.group, 'group', 8)
+    if (req.query.status !== undefined) filter.status = choice(req.query.status, ['scheduled', 'live', 'paused', 'completed', 'cancelled', 'bye'], 'status')
+    respond(res, await list(Match, filter, params, { stage: 1, round: 1, ordinal: 1, _id: 1 }, '-__v'))
+  })
+
+  router.get('/matches/:matchId', optionalAuth(authenticate), async (req, res) => {
+    const match = await Match.findById(id(req.params.matchId)).select('-__v').lean()
+    if (!match) missing('Match')
+    await visibleEvent(models, match.tournament, req.auth?.user)
+    respond(res, match)
+  })
+
+  router.patch('/matches/:matchId/schedule', authenticate, async (req, res) => {
+    const matchId = id(req.params.matchId)
+    const body = object(req.body, ['scheduledAt', 'venue', 'reason'])
+    const scheduledAt = isoTime(body.scheduledAt, 'match time')
+    const venue = text(body.venue, 'venue', 150)
+    const reason = body.reason === undefined ? undefined : text(body.reason, 'reason', 400)
+    const match = await database.transaction(async session => {
+      const snapshot = await Match.findById(matchId).session(session)
+      if (!snapshot) missing('Match')
+      const event = await lockEvent(models, snapshot.tournament, req.auth.user, session)
+      if (snapshot.status !== 'scheduled') conflict('Only scheduled fixtures can be rescheduled.')
+      if (scheduledAt < event.start || scheduledAt > event.end) conflict('The time must be within the tournament dates.')
+      if (snapshot.scheduledAt && !reason) conflict('Enter a reason for rescheduling.')
+      if (await Match.exists({ tournament: event._id, _id: { $ne: matchId }, scheduledAt,
+        status: { $in: ['scheduled', 'live', 'paused'] },
+        $or: [{ venue }, { sides: { $in: snapshot.sides.filter(Boolean) } }],
+      }).session(session)) conflict('Venue or participant already scheduled at that time.')
+      const before = { scheduledAt: snapshot.scheduledAt, venue: snapshot.venue }
+      Object.assign(snapshot, { scheduledAt, venue, scheduleReason: reason })
+      await snapshot.save({ session })
+      await MatchAudit.create([{ match: matchId, actor: uid(req), action: before.scheduledAt ? 'rescheduled' : 'scheduled',
+        before, after: { scheduledAt, venue }, reason }], { session })
+      return snapshot
+    })
+    await changed({ type: 'fixture.scheduled', tournament: String(match.tournament), match: matchId })
+    respond(res, match)
+  })
+  return router
+}

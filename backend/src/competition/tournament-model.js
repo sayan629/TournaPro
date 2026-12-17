@@ -22,6 +22,9 @@ const schema = new Schema({
   timezone: { type: String, required: true }, description: String, rules: String,
   config: { type: Schema.Types.Mixed, required: true },
   bannerKey: String,
+  fixturesGeneratedAt: Date,
+  fixtureRevision: { type: Number, default: 0, select: false },
+  champion: { type: Schema.Types.ObjectId, ref: 'TournamentRegistration' },
 }, { timestamps: true })
 schema.index({ slug: 1 }, { unique: true })
 schema.index({ visibility: 1, sport: 1, status: 1, start: 1, _id: 1 })

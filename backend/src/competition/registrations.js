@@ -162,7 +162,7 @@ export function createRegistrationRoutes({ connection, models, authenticate, clo
       const event = await tournament(item.tournament, session)
       const now = clock()
       if (!(now < event.closes) || !['upcoming', 'registration_open', 'registration_closed'].includes(event.status)) conflict('The withdrawal window is closed.')
-      const released = await Tournament.updateOne({ _id: event._id, status: event.status, occupied: { $gt: 0 } },
+      const released = await Tournament.updateOne({ _id: event._id, status: event.status, occupied: { $gt: 0 }, fixturesGeneratedAt: { $exists: false } },
         { $inc: { occupied: -1 } }, { session })
       if (!released.modifiedCount) conflict('Tournament state changed. Refresh before retrying.')
       item.active = false
