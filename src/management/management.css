@@ -1,0 +1,12 @@
+.management-heading, .management-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.management-heading > div { flex: 1; min-width: 150px; }
+.management-grid, .management-fields { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.management-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.management-row > div { min-width: 0; }
+.management-row + .management-row, .management-divider { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.management-row + h2 { margin-top: 16px; }
+.management-list { display: grid; gap: 8px; }
+.management-form { max-width: 880px; }
+.team-mark { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 8px; border: 1px solid var(--border); background: var(--raised); display: grid; place-items: center; object-fit: cover; font: 700 20px var(--font-display); }
+@media (max-width: 1080px) { .management-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 700px) { .management-grid, .management-fields { grid-template-columns: 1fr; } }

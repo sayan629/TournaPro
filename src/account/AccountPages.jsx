@@ -19,7 +19,7 @@ export function AccountLayout({ user, signOut }) {
           <NavLink onClick={() => setMenu(false)} to="/dashboard">Dashboard</NavLink>
           <NavLink onClick={() => setMenu(false)} end to="/profile">My profile</NavLink>
           <NavLink onClick={() => setMenu(false)} to="/settings">Settings</NavLink>
-          {user.role === 'manager' && <Link to="/teams">My teams</Link>}
+          <NavLink onClick={() => setMenu(false)} to="/teams">My teams</NavLink>
           {user.role === 'organizer' && <NavLink onClick={() => setMenu(false)} to="/organizer">Organizer</NavLink>}
           {user.role === 'admin' && <NavLink onClick={() => setMenu(false)} to="/admin">Administration</NavLink>}
           <Link to="/tournaments">Explore tournaments</Link>
@@ -131,4 +131,3 @@ export function Settings({ user, update }) {
     </div>
   )
 }
-

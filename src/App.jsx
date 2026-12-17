@@ -10,6 +10,8 @@ import { PublicLayout } from './discovery/PublicLayout'
 import { Discovery } from './discovery/Discovery'
 import { TournamentDetails } from './discovery/TournamentDetails'
 import { PlayerDashboard } from './discovery/PlayerDashboard'
+import { MyTeams, TeamDetails, TeamForm } from './management/Teams'
+import { demoTeams } from './management/teamData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -23,12 +25,18 @@ function FoundationShell({ user }){ const [menu,setMenu]=useState(false); return
 
 export default function App() {
   const [user, setUser] = useState(null)
+  const [teams, setTeams] = useState(demoTeams)
   const [resetRequested, setResetRequested] = useState(false)
   const [notice, setNotice] = useState('')
 
   function update(fields, message = 'Profile saved for this demo session.') {
     setUser(current => ({ ...current, ...fields }))
     setNotice(message)
+  }
+
+  function saveTeam(team) {
+    setTeams(current => current.some(item => item.id === team.id) ?
+      current.map(item => item.id === team.id ? team : item) : [...current, team])
   }
 
   function signOut() {
@@ -53,6 +61,10 @@ export default function App() {
           : <Navigate to="/forgot-password" replace />} />
         <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={user && <PlayerDashboard user={user} />} />
+          <Route path="/teams" element={user && <MyTeams user={user} teams={teams} saveTeam={saveTeam} />} />
+          <Route path="/teams/new" element={user && <TeamForm user={user} teams={teams} saveTeam={saveTeam} />} />
+          <Route path="/teams/:id" element={user && <TeamDetails user={user} teams={teams} saveTeam={saveTeam} />} />
+          <Route path="/teams/:id/edit" element={user && <TeamForm user={user} teams={teams} saveTeam={saveTeam} />} />
           <Route path="/profile" element={user && <Profile user={user} />} />
           <Route path="/profile/edit" element={user && <EditProfile user={user} update={update} />} />
           <Route path="/settings" element={user && <Settings user={user} update={update} />} />
