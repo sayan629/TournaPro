@@ -9,7 +9,11 @@ test('starts an HTTP server, reports database readiness and closes cleanly', asy
   const database = Object.assign(new EventEmitter(), { readyState: 1, close: async () => { database.closed = true } })
   const records = []
   const running = await startServer({ ...readConfig({}), port: 0 }, {
-    connect: async () => database, routes: async () => undefined, log: entry => records.push(entry),
+    connect: async () => database,
+    routes: async () => api => api.get('/test-database-failure', () => {
+      throw Object.assign(new Error('connection details must stay private'), { name: 'MongooseServerSelectionError' })
+    }),
+    log: entry => records.push(entry),
   })
   t.after(async () => { if (!database.closed) await running.close() })
   const base = 'http://127.0.0.1:' + running.server.address().port
@@ -21,9 +25,12 @@ test('starts an HTTP server, reports database readiness and closes cleanly', asy
   assert.equal((await health.json()).data.database, 'connected')
   database.readyState = 0
   assert.equal((await fetch(base + '/api/v1/health')).status, 503)
+  const failure = await fetch(base + '/api/v1/test-database-failure')
+  assert.equal(failure.status, 503)
+  assert.equal((await failure.json()).error.message, 'Database unavailable.')
   const missing = await fetch(base + '/api/v1/missing')
   assert.equal((await missing.json()).error.code, 'NOT_FOUND')
-  assert.doesNotMatch(JSON.stringify(records), /do-not-log/)
+  assert.doesNotMatch(JSON.stringify(records), /do-not-log|connection details/)
   await running.close()
   assert.equal(database.closed, true)
 })

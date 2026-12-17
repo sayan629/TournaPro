@@ -22,7 +22,7 @@ export function errorHandler(log) {
     }
     if (error.code === 11000) failure = new ApiError(409, 'EMAIL_EXISTS', 'An account already uses this email.')
     if (!(failure instanceof ApiError)) {
-      const unavailable = ['MongoServerSelectionError', 'MongoNetworkError', 'MongoNotConnectedError'].includes(error.name)
+      const unavailable = ['MongooseServerSelectionError', 'MongoServerSelectionError', 'MongoNetworkError', 'MongoNotConnectedError'].includes(error.name)
       log({ event: 'request_error', requestId: req.id, type: error.name || 'Error' })
       failure = unavailable ? new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.') :
         new ApiError(500, 'INTERNAL_ERROR', 'An unexpected error occurred.')

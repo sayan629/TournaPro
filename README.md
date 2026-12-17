@@ -95,3 +95,9 @@ Verification uses lint, the full Vitest suite, the Vite production build, and Ed
 No new dependencies, APIs, accounts, or credentials were needed. The existing authorized GitHub remote was used for synchronization. Phase 6 awaits explicit approval. See IMPLEMENTATION_PLAN.md for phase progress.
 
 Phase 5 file inventory: added src/competition (fixtures, scoring, standings, bracket, statistics, styles, and tests), src/communications (notifications, announcements, demo data, and tests), src/admin (administration, demo data, and tests), scripts/review-competition.mjs, and IMPLEMENTATION_PLAN.md. Updated src/App.jsx, src/account/AccountPages.jsx, src/account/AuthScreen.jsx, src/discovery/Landing.jsx, src/discovery/PlayerDashboard.jsx, src/discovery/PublicLayout.jsx, src/discovery/TournamentDetails.jsx, src/management/TournamentManagement.jsx, and README.md.
+
+## Phase 6 completion
+
+The backend is in backend/ and serves the /api/v1 information, health, email/password authentication, and recovery endpoints. The frontend remains on its approved mock workflows. MongoDB Atlas is supported through MONGODB_URI and remains unconfigured. Local and isolated test options, authentication contracts, environment variables, and security trade-offs are documented in backend/README.md.
+
+The Phase 6 backend tests use an isolated store and real HTTP, bcrypt, and JWT operations. No external email, OAuth, or paid service was configured. Review Phase 6 before authorizing Phase 7.
