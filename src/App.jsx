@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, Link } from 'react-rou
 import { Badge, Button, Card, Feedback, Input, Modal, Table } from './components'
 import './App.css'
 import { AuthScreen } from './account/AuthScreen'
-import { AccountLayout, Dashboard, EditProfile, Profile, Settings } from './account/AccountPages'
+import { AccountLayout, EditProfile, Profile, Settings } from './account/AccountPages'
 import './account/account.css'
 import { Landing } from './discovery/Landing'
 import { PublicLayout } from './discovery/PublicLayout'
@@ -24,6 +24,8 @@ import { canManageFixture, demoFixtures } from './competition/fixtureData'
 import { AnnouncementDetails, Announcements, Notifications } from './communications/Communications'
 import { demoAnnouncements, demoNotices, makeNotice } from './communications/messageData'
 import { emailKey } from './management/teamData'
+import { AdminLayout, AdminOverview, AdminReports, AdminTournaments, AdminUsers, AuditLog } from './admin/Admin'
+import { demoAccounts, demoAudit, demoModeration, demoReports } from './admin/adminData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -37,6 +39,10 @@ function FoundationShell({ user }){ const [menu,setMenu]=useState(false); return
 
 export default function App() {
   const [user, setUser] = useState(null)
+  const [accounts, setAccounts] = useState(demoAccounts)
+  const [moderation, setModeration] = useState(demoModeration)
+  const [reports, setReports] = useState(demoReports)
+  const [audit, setAudit] = useState(demoAudit)
   const [teams, setTeams] = useState(demoTeams)
   const [events, setEvents] = useState(managedSeed)
   const [registrations, setRegistrations] = useState(demoRegistrations)
@@ -44,14 +50,15 @@ export default function App() {
   const [announcements, setAnnouncements] = useState(demoAnnouncements)
   const [notices, setNotices] = useState(demoNotices)
   const [bracketDecisions, setBracketDecisions] = useState({})
+  const allEvents = [...tournaments.filter(item => !events.some(event => event.slug === item.slug)), ...events]
   const publicEvents = [
     ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
     ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft').map(event => ({
       ...event, participants: [...(event.participants || []), ...registrations.filter(item => item.slug === event.slug && item.status === 'Approved').map(item => item.title)],
     })),
-  ]
+  ].filter(event => moderation[event.slug] !== 'Hidden')
   const competitionEvents = [...publicEvents, ...events.filter(event =>
-    !publicEvents.some(item => item.slug === event.slug) && canManageFixture(user, event)
+    moderation[event.slug] !== 'Hidden' && !publicEvents.some(item => item.slug === event.slug) && canManageFixture(user, event)
   )]
   const [resetRequested, setResetRequested] = useState(false)
   const [notice, setNotice] = useState('')
@@ -59,6 +66,39 @@ export default function App() {
   function update(fields, message = 'Profile saved for this demo session.') {
     setUser(current => ({ ...current, ...fields }))
     setNotice(message)
+  }
+
+  function signIn(account) {
+    const email = emailKey(account.email)
+    if (accounts.some(item => item.email === email && item.status === 'Suspended')) return false
+    setUser({ ...account, email })
+    setAccounts(current => current.some(item => item.email === email) ? current :
+      [...current, { email, name: account.name, role: account.role, status: 'Active' }])
+    return true
+  }
+
+  function auditChange(action, target, reason = '') {
+    if (!user) return
+    const entry = { id: crypto.randomUUID(), actor: user.name, action, target, reason, date: new Date().toISOString().slice(0, 10) }
+    setAudit(current => [entry, ...current])
+  }
+
+  function administerAccount(item, reason) {
+    if (user?.role !== 'admin' || accounts.some(account => account.email === item.id && account.role === 'admin')) return
+    setAccounts(current => current.map(account => account.email === item.id ? { ...account, status: item.status } : account))
+    auditChange(item.action, item.target, reason)
+  }
+
+  function moderateTournament(item, reason) {
+    if (user?.role !== 'admin') return
+    setModeration(current => ({ ...current, [item.id]: item.status }))
+    auditChange(item.action, item.target, reason)
+  }
+
+  function decideReport(item, reason) {
+    if (user?.role !== 'admin') return
+    setReports(current => current.map(report => report.id === item.id ? { ...report, status: item.status, reason } : report))
+    auditChange(item.action, item.target, reason)
   }
 
   function addNotice(fields) {
@@ -100,6 +140,8 @@ export default function App() {
   }
 
   function saveEvent(event) {
+    const before = events.find(item => item.slug === event.slug)
+    if (before?.status !== event.status) auditChange('Tournament · ' + event.status, event.name)
     setEvents(current => current.some(item => item.slug === event.slug) ?
       current.map(item => item.slug === event.slug ? event : item) : [...current, event])
   }
@@ -120,6 +162,14 @@ export default function App() {
   function saveFixture(fixture) {
     const before = fixtures.find(item => item.id === fixture.id)
     const publicMatch = publicEvents.some(event => event.slug === fixture.slug)
+    const scoreUpdate = fixture.scoreHistory?.at(-1)
+    if (scoreUpdate && fixture.scoreHistory !== before?.scoreHistory) auditChange(
+      before?.status === 'Completed' ? 'Score corrected' : 'Score update · ' + fixture.status,
+      fixture.sides.join(' vs '), scoreUpdate.reason
+    )
+    if (fixture.scheduleNote && fixture.scheduleNote !== before?.scheduleNote) auditChange(
+      fixture.status === 'Cancelled' ? 'Match cancelled' : 'Match rescheduled', fixture.sides.join(' vs '), fixture.scheduleNote
+    )
     if ((!before || before.start !== fixture.start || before.venue !== fixture.venue || before.status !== fixture.status ||
         before.score !== fixture.score) && publicMatch) addNotice({
       title: !before ? 'Fixture scheduled' : fixture.status === 'Completed' ? 'Result published' :
@@ -140,7 +190,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<PublicLayout user={user} />}>
-          <Route index element={<Landing user={user} />} />
+          <Route index element={<Landing user={user} visibleEvents={publicEvents} />} />
           <Route path="/announcements" element={<Announcements user={user} events={competitionEvents} announcements={announcements} publish={publishAnnouncement} />} />
           <Route path="/announcements/:id" element={<AnnouncementDetails events={competitionEvents} announcements={announcements} />} />
           <Route path="/fixtures" element={<Fixtures events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
@@ -153,17 +203,17 @@ export default function App() {
           <Route path="/tournaments" element={<Discovery tournaments={publicEvents} />} />
           <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} user={user} />} />
         </Route>
-        <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={setUser} />} />
-        <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={setUser} />} />
+        <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={signIn} />} />
+        <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={signIn} />} />
         <Route path="/forgot-password" element={<AuthScreen key="forgot" mode="forgot" onRequestReset={() => setResetRequested(true)} />} />
         <Route path="/reset-password" element={resetRequested
           ? <AuthScreen key="reset" mode="reset" />
           : <Navigate to="/forgot-password" replace />} />
         <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
           <Route path="/notifications" element={user && <Notifications user={user} notices={notices} mark={markNotices} />} />
-          <Route path="/dashboard" element={user && <PlayerDashboard user={user} />} />
+          <Route path="/dashboard" element={user && <PlayerDashboard user={user} visibleEvents={publicEvents} />} />
           <Route path="/registrations" element={user && <MyRegistrations user={user} events={events} registrations={registrations} saveRegistration={saveRegistration} />} />
-          <Route path="/tournaments/:slug/register" element={user && <RegisterTournament user={user} events={events} teams={teams} registrations={registrations} saveRegistration={saveRegistration} />} />
+          <Route path="/tournaments/:slug/register" element={user && <RegisterTournament user={user} events={events.filter(event => moderation[event.slug] !== 'Hidden')} teams={teams} registrations={registrations} saveRegistration={saveRegistration} />} />
           <Route path="/organizer/tournaments/:slug/registrations" element={user?.role === 'organizer' ? <RegistrationReview user={user} events={events} registrations={registrations} saveRegistration={saveRegistration} /> : <Navigate to="/dashboard" replace />} />
           <Route path="/teams" element={user && <MyTeams user={user} teams={teams} saveTeam={saveTeam} />} />
           <Route path="/teams/new" element={user && <TeamForm user={user} teams={teams} saveTeam={saveTeam} />} />
@@ -176,7 +226,13 @@ export default function App() {
           <Route path="/organizer/tournaments/new" element={user?.role === 'organizer' ? <TournamentWizard user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
           <Route path="/organizer/tournaments/:slug/edit" element={user?.role === 'organizer' ? <TournamentWizard user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
           <Route path="/organizer/tournaments/:slug" element={user?.role === 'organizer' ? <ManagedTournament user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
-          <Route path="/admin" element={user?.role === 'admin' ? <Dashboard user={user} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/admin" element={user?.role === 'admin' ? <AdminLayout /> : <Navigate to="/dashboard" replace />}>
+            <Route index element={<AdminOverview accounts={accounts} events={allEvents.filter(event => moderation[event.slug] !== 'Hidden')} teams={teams} reports={reports} audit={audit} />} />
+            <Route path="users" element={user && <AdminUsers accounts={accounts} user={user} change={administerAccount} />} />
+            <Route path="tournaments" element={<AdminTournaments events={allEvents} moderation={moderation} change={moderateTournament} />} />
+            <Route path="reports" element={<AdminReports reports={reports} change={decideReport} />} />
+            <Route path="audit" element={<AuditLog audit={audit} />} />
+          </Route>
         </Route>
         <Route path="*" element={<FoundationShell user={user} />} />
       </Routes>

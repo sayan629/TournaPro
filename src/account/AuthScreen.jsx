@@ -50,7 +50,11 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
       return
     }
     const email = value('email')
-    onSignIn({ email, name: value('name') || email.split('@')[0], role })
+    if (onSignIn({ email, name: value('name') || email.split('@')[0], role }) === false) {
+      setErrors({ email: 'This demo account is suspended.' })
+      form.elements.email.focus()
+      return
+    }
     const slug = state?.registrationSlug
     navigate(typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug) ?
       '/tournaments/' + slug + '/register' : '/dashboard')

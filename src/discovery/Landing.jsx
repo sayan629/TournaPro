@@ -3,7 +3,7 @@ import stadium from './images/image_1.webp'
 import { TournamentCard } from './TournamentCard'
 import { sports, tournaments } from './tournaments'
 
-export function Landing({ user }) {
+export function Landing({ user, visibleEvents }) {
   return (
     <>
       <section className="public-hero">
@@ -31,7 +31,7 @@ export function Landing({ user }) {
       <section className="public-wrap public-section" aria-labelledby="featured-title">
         <div className="public-section-heading"><h2 id="featured-title">Featured tournaments</h2><Link to="/tournaments">View all tournaments →</Link></div>
         <div className="tournament-grid">
-          {tournaments.slice(0, 3).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}
+          {tournaments.slice(0, 3).filter(event => visibleEvents.some(item => item.slug === event.slug)).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}
         </div>
       </section>
     </>

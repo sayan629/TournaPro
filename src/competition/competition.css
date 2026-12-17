@@ -53,3 +53,8 @@
 .announcement-preview h3 { font: 700 17px var(--font-display); margin-block: 4px; }
 .announcement-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .announcement-grid { grid-template-columns: 1fr; } }
+.admin-nav { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.admin-nav a.active { background: var(--raised); }
+.admin-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.admin-metrics strong { font: 700 28px var(--font-display); color: var(--color-focus); }
+@media (max-width: 960px) { .admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
