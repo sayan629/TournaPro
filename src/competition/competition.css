@@ -2,58 +2,58 @@
 .competition-page h1 { overflow-wrap: anywhere; }
 .competition-page .card, .competition-table { min-width: 0; }
 .competition-page .competition-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.competition-table th, .competition-table td { border-color: var(--border); font-size: 13px; }
+.competition-table th, .competition-table td { border-color: var(--tp-border); font-size: 13px; }
 .fixture-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; }
-.fixture-calendar button { display: grid; gap: 4px; justify-items: center; border-radius: 8px; min-height: 52px; padding: 8px 5px; border: 1px solid var(--border); background: var(--color-surface); color: var(--muted); font-size: 12px; cursor: pointer; }
-.fixture-calendar button:hover, .fixture-calendar button[aria-pressed=true] { border-color: var(--accent); color: var(--color-focus); }
+.fixture-calendar button { display: grid; gap: 4px; justify-items: center; border-radius: 8px; min-height: 52px; padding: 8px 5px; border: 1px solid var(--tp-border); background: var(--color-surface); color: var(--tp-muted); font-size: 12px; cursor: pointer; }
+.fixture-calendar button:hover, .fixture-calendar button[aria-pressed=true] { border-color: var(--tp-accent); color: var(--color-focus); }
 .fixture-calendar strong { font: 700 18px var(--font-display); }
 @media (max-width: 768px) {
   .competition-page .competition-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .fixture-calendar { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
-.sport-score { border-top: 2px solid var(--sport-color,var(--border)); display: grid; gap: 16px; }
+.sport-score { border-top: 2px solid var(--sport-color,var(--tp-border)); display: grid; gap: 16px; }
 .sport-score h2, .sport-score h3 { margin: 0; }
 .sport-score .badge { background: var(--raised); color: var(--sport-color); }
 .score-tiles, .cricket-innings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.score-tiles > div, .cricket-innings > section { background: var(--recessed); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-wrap: anywhere; }
+.score-tiles > div, .cricket-innings > section { background: var(--recessed); border: 1px solid var(--tp-border); border-radius: 8px; padding: 16px; overflow-wrap: anywhere; }
 .score-tiles strong, .cricket-innings strong { display: block; color: var(--sport-color); font: 700 clamp(23px,5vw,42px) var(--font-display); font-variant-numeric: tabular-nums; }
-.cricket-innings span, .score-set-strip span { color: var(--muted); font-size: 12px; }
+.cricket-innings span, .score-set-strip span { color: var(--tp-muted); font-size: 12px; }
 .football-score, .basketball-score, .volleyball-score, .esports-score { display: grid; gap: 12px; }
 .football-score .score-tiles { text-align: center; }
 .score-clock { justify-self: center; background: var(--raised); padding: 6px 12px; border-radius: 6px; }
 .score-set-strip { display: flex; gap: 8px; flex-wrap: wrap; }
-.score-set-strip li { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--recessed); }
+.score-set-strip li { border: 1px solid var(--tp-border); border-radius: 6px; padding: 6px 10px; background: var(--recessed); }
 .score-set-strip strong { display: block; }
 .score-outcome { color: var(--color-focus) !important; }
-.score-editor fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-.score-editor legend { padding: 0 6px; color: var(--muted); font-weight: 700; }
+.score-editor fieldset { min-width: 0; border: 1px solid var(--tp-border); border-radius: 8px; padding: 12px; }
+.score-editor legend { padding: 0 6px; color: var(--tp-muted); font-weight: 700; }
 @media (max-width: 420px) { .score-tiles > div, .cricket-innings > section { padding: 10px; } }
 .bracket-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; align-items: center; }
 .bracket-round { min-width: 0; display: grid; gap: 12px; }
 .bracket-round h2 { color: var(--color-focus); margin: 0; }
 .account-theme .bracket-match { padding: 12px; }
 .bracket-match ul { display: grid; margin: 6px 0; }
-.bracket-match li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.bracket-match li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--tp-border); overflow-wrap: anywhere; }
 .bracket-match li.winner { color: var(--color-focus); }
 .bracket-actions, .competition-stat-grid { display: grid; gap: 10px; }
 .competition-page .bracket-mobile-tabs { display: none; }
 .competition-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .score-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding-block: 12px; }
-.score-metrics dt { color: var(--muted); font-size: 12px; }
+.score-metrics dt { color: var(--tp-muted); font-size: 12px; }
 .score-metrics dd { color: var(--color-focus); font: 700 25px var(--font-display); }
 @media (max-width: 700px) {
   .competition-page .bracket-mobile-tabs { display: flex; }
   .bracket-grid, .competition-stat-grid { grid-template-columns: 1fr; }
   .bracket-round:not(.is-current) { display: none; }
 }
-.notification-row { padding: 14px 0; border-bottom: 1px solid var(--border); align-items: center; }
-.notification-row.is-read .badge { background: var(--raised); color: var(--muted); }
+.notification-row { padding: 14px 0; border-bottom: 1px solid var(--tp-border); align-items: center; }
+.notification-row.is-read .badge { background: var(--raised); color: var(--tp-muted); }
 .notification-row h2 { margin: 5px 0; }
 .announcement-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 16px; align-items: start; }
 .announcement-preview h3 { font: 700 17px var(--font-display); margin-block: 4px; }
 .announcement-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .announcement-grid { grid-template-columns: 1fr; } }
-.admin-nav { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.admin-nav { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--tp-border); padding-bottom: 8px; }
 .admin-nav a.active { background: var(--raised); }
 .admin-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .admin-metrics strong { font: 700 28px var(--font-display); color: var(--color-focus); }
