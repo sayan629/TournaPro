@@ -5,6 +5,7 @@ import { sports, tournaments } from './tournaments'
 
 const pageSize = 6
 const statuses = [...new Set(tournaments.map(event => event.status))].sort()
+const futureStatuses = new Set(['Registration open', 'Upcoming'])
 const locations = [...new Set(tournaments.map(event => event.location))].sort()
 
 function FilterSelect({ label, value, onChange, options }) {
@@ -30,7 +31,11 @@ export function Discovery() {
     event.name.toLowerCase().includes(query.trim().toLowerCase()) &&
     (!sport || event.sport === sport) && (!status || event.status === status) &&
     (!location || event.location === location) && (!date || (event.end || event.start) >= date)
-  ).sort((a, b) => sort === 'updated' ? b.updated.localeCompare(a.updated) : a.start.localeCompare(b.start))
+  ).sort((a, b) => {
+    if (sort === 'updated') return b.updated.localeCompare(a.updated)
+    const upcomingFirst = Number(futureStatuses.has(b.status)) - Number(futureStatuses.has(a.status))
+    return (sort === 'upcoming' && upcomingFirst) || a.start.localeCompare(b.start)
+  })
   const pages = Math.max(1, Math.ceil(matches.length / pageSize))
   const requested = Number.parseInt(read('page'), 10)
   const page = Math.max(1, Math.min(pages, requested || 1))
@@ -56,7 +61,7 @@ export function Discovery() {
           options={ [['', 'All locations'], ...locations.map(value => [value, value])] } />
         <Input id="tournament-date" label="On or after" type="date" value={date} onChange={event => change('date', event.target.value)} />
         <FilterSelect label="Sort by" value={sort} onChange={value => change('sort', value)}
-          options={ [['', 'Start date'], ['updated', 'Recently updated']] } />
+          options={ [['', 'Start date'], ['upcoming', 'Upcoming first'], ['updated', 'Recently updated']] } />
       </Card>
       <div className="sport-filters" role="group" aria-label="Filter by sport">
         {['', ...sports.map(([name]) => name)].map(value =>

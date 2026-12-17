@@ -54,3 +54,17 @@ npm run lint completed without diagnostics. npm test passed 10 tests. npm run bu
 Demo sessions, profile photos, and preferences reset on reload. Preferences are local UI state. Recovery demonstrates the forms without delivering email or changing a stored credential. Google OAuth is deferred under the PRD. The typefaces follow the export using Google Fonts with system fallbacks.
 
 Phase 3 requires explicit user approval.
+
+## Phase 3 completion
+
+The public landing page is at /. The tournament catalog is at /tournaments and each event has a public URL under /tournaments/:slug. Sign in with a fictional email and a demo password to open /dashboard. The original foundation preview remains at /workspace.
+
+Phase 3 uses the Stitch landing desktop and mobile, tournament discovery, public tournament details, and player dashboard exports. Four reference images are served as optimized WebP files. The source export directory is preserved.
+
+Discovery supports URL-based name search, sport, status, location and date filters, start date, upcoming and recently updated ordering, pagination, and an empty state. Public detail pages expose tournament information, a share link, and available seeded fixtures, results, standings, participants, and rules. The player dashboard reuses tournament cards and shows sample fixtures and results. Events and session information are frontend demo data. Registration operations, authoritative standings, and live feeds remain in their PRD phases.
+
+Created the discovery components, styles, seeded catalog, WebP assets and tests in src/discovery, plus scripts/review-discovery.mjs. Updated src/App.jsx, src/App.test.jsx, scripts/review.mjs and this report. No dependencies were added. Local screenshots are generated under review/phase-3.
+
+Checks include npm run lint, npm test, npm run build and Edge browser runs for Phase 1, Phase 2 and Phase 3 at 1440, 768 and 390 pixels. The Phase 3 browser run covers public routes, search and pagination, fixture and standings content, demo sign-in, dashboard navigation, horizontal overflow and reduced motion.
+
+Phase 4 requires explicit user approval.

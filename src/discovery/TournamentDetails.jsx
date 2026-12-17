@@ -24,7 +24,7 @@ function DetailPanel({ event, section }) {
 }
 
 function TournamentView({ event }) {
-  const [section, setSection] = useState(0)
+  const [section, setSection] = useState(event.standings || (!event.fixtures && !event.results) ? 0 : 1)
   const [share, setShare] = useState('')
   async function copyLink() {
     try {
@@ -61,7 +61,8 @@ function TournamentView({ event }) {
         </div>
         <div className="detail-grid">
           <Card><h2>{sections[section]}</h2><DetailPanel event={event} section={section} /></Card>
-          <Card><h2>Announcements</h2><p>{event.announcement || 'No announcements yet.'}</p></Card>
+          {section === 3 ? <Card><h2>Tournament overview</h2><p>{event.description}</p></Card> :
+            <Card><h2>Announcements</h2><p>{event.announcement || 'No announcements yet.'}</p></Card>}
         </div>
       </section>
     </>
