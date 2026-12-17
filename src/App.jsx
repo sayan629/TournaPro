@@ -17,6 +17,8 @@ import { ManagedTournament, TournamentManagement, TournamentWizard } from './man
 import { tournaments } from './discovery/tournaments'
 import { MyRegistrations, RegisterTournament, RegistrationReview } from './management/Registrations'
 import { demoRegistrations } from './management/registrationData'
+import { Fixtures, MatchDetails } from './competition/Fixtures'
+import { canManageFixture, demoFixtures } from './competition/fixtureData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -33,12 +35,16 @@ export default function App() {
   const [teams, setTeams] = useState(demoTeams)
   const [events, setEvents] = useState(managedSeed)
   const [registrations, setRegistrations] = useState(demoRegistrations)
+  const [fixtures, setFixtures] = useState(demoFixtures)
   const publicEvents = [
     ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
     ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft').map(event => ({
       ...event, participants: [...(event.participants || []), ...registrations.filter(item => item.slug === event.slug && item.status === 'Approved').map(item => item.title)],
     })),
   ]
+  const competitionEvents = [...publicEvents, ...events.filter(event =>
+    !publicEvents.some(item => item.slug === event.slug) && canManageFixture(user, event)
+  )]
   const [resetRequested, setResetRequested] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -62,6 +68,11 @@ export default function App() {
       current.map(item => item.id === registration.id ? registration : item) : [...current, registration])
   }
 
+  function saveFixture(fixture) {
+    setFixtures(current => current.some(item => item.id === fixture.id) ?
+      current.map(item => item.id === fixture.id ? fixture : item) : [...current, fixture])
+  }
+
   function signOut() {
     setUser(null)
     setNotice('')
@@ -73,6 +84,8 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
+          <Route path="/fixtures" element={<Fixtures events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
+          <Route path="/matches/:id" element={<MatchDetails events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
           <Route path="/tournaments" element={<Discovery tournaments={publicEvents} />} />
           <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} user={user} />} />
         </Route>

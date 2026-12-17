@@ -53,6 +53,7 @@ function TournamentView({ event, user }) {
             <div className="account-actions">
               {!registrationIssue(event) && <Link className="button" to={user ? '/tournaments/' + event.slug + '/register' : '/login'}
                 state={{ registrationSlug: event.slug }}>{user ? 'Register ' + event.entryType.toLowerCase() : 'Sign in to register'}</Link>}
+              <Link className="button secondary" to={'/fixtures?tournament=' + event.slug}>View fixtures</Link>
               <Button secondary onClick={copyLink}>Copy tournament link</Button>
             </div>
             {share && <Feedback>{share}</Feedback>}

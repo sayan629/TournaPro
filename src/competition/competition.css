@@ -1,0 +1,13 @@
+.competition-page { display: grid; gap: 18px; animation: account-enter 240ms ease-out; }
+.competition-page h1 { overflow-wrap: anywhere; }
+.competition-page .card, .competition-table { min-width: 0; }
+.competition-page .competition-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.competition-table th, .competition-table td { border-color: var(--border); font-size: 13px; }
+.fixture-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; }
+.fixture-calendar button { display: grid; gap: 4px; justify-items: center; border-radius: 8px; min-height: 52px; padding: 8px 5px; border: 1px solid var(--border); background: var(--color-surface); color: var(--muted); font-size: 12px; cursor: pointer; }
+.fixture-calendar button:hover, .fixture-calendar button[aria-pressed=true] { border-color: var(--accent); color: var(--color-focus); }
+.fixture-calendar strong { font: 700 18px var(--font-display); }
+@media (max-width: 768px) {
+  .competition-page .competition-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .fixture-calendar { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}

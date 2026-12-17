@@ -179,7 +179,7 @@ export function ManagedTournament({ user, events, saveEvent }) {
       {event.status === 'Draft' && <Link className="button secondary" to={base + '/edit'}>Edit draft</Link>}
       {event.visibility === 'Public' && event.status !== 'Draft' && <Link className="button secondary" to={'/tournaments/' + slug}>View public page</Link>}
     </Card>
-    {event.status !== 'Draft' && <div className="account-actions"><Link className="button" to={base + '/registrations'}>Review registrations</Link></div>}
+    {event.status !== 'Draft' && <div className="account-actions"><Link className="button" to={base + '/registrations'}>Review registrations</Link><Link className="button secondary" to={'/fixtures?tournament=' + slug}>Manage fixtures</Link></div>}
     <Card><h2>Tournament configuration</h2><TournamentConfig event={event} /></Card>
     <Card><h2>Tournament status</h2>
       <div className="account-actions">
