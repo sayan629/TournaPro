@@ -133,9 +133,13 @@ export function Statistics({ events, fixtures }) {
       <div><dt>Visible tournaments</dt><dd>{entries.length}</dd></div>
       <div><dt>Fixtures</dt><dd>{matches.length}</dd></div>
       <div><dt>Completed fixtures</dt><dd>{finished.length}</dd></div>
-    </dl><div className="competition-table"><Table columns={['Tournament', 'Fixtures', 'Completed']} rows={entries.map(event => [
+    </dl><div className="competition-table"><Table columns={['Tournament', 'Fixtures', 'Completed fixtures', 'Confirmed results', tableRules(sport).unit]} rows={entries.map(event => {
+      const results = eventResults(event, fixtures)
+      return [
       <Link key={event.slug} to={'/fixtures?tournament=' + event.slug}>{event.name}</Link>,
       matches.filter(match => match.slug === event.slug).length, finished.filter(match => match.slug === event.slug).length,
-    ])} /></div></Card>
+      results.length, results.length ? results.reduce((total, result) => total + result.totals[0] + result.totals[1], 0) : '—',
+      ]
+    })} /></div></Card>
   </div>
 }

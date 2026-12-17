@@ -78,3 +78,20 @@ Use /login with any fictional password of at least eight characters. Choose the 
 The preview uses a fixed demo date of 17 December 2026 for consistent registration-window checks. Changes survive role changes in the same app instance and reset when the page reloads. Upload previews stay local, invitations send no messages, and role checks are UI-only. No external API, new service, dependency, or credentials were required. GitHub used the already configured origin and was authorized for the requested pushes. Cloudinary and email delivery were not requested or configured for this phase.
 
 Verification commands: npm run lint, npm test, npm run build, node scripts/review-management.mjs, node scripts/review.mjs, node scripts/review-account.mjs, and node scripts/review-discovery.mjs. Browser captures are local in review/phase-4. The implementation lives in src/management with routing and entry points in App.jsx, account navigation, and public discovery and details. Phase 5 requires explicit user approval.
+
+## Phase 5 completion
+
+The Phase 5 UI follows Stitch exports 15 fixture management, 16 knockout bracket and mobile, 17 match centre and mobile, 18 league standings, 19 player statistics, 20 tournament analytics, 21 notifications, 22 announcements, and 23–25 administration, user management, and tournament moderation. The source exports and existing styling remain in place.
+
+- Public routes include /fixtures, /matches, /bracket, /standings, /statistics, and /announcements. Fixture filters cover tournament, sport, round, group, date, and status. Match details show venue-local time, schedule notes, and the appropriate scoreboard.
+- Sign in as organizer@example.com with the Tournament Organizer demo role to schedule, reschedule, cancel, publish and correct demo scores, and post announcements. Six score-entry models validate their own inning, period, game, set, or map rules.
+- The Valorant demo bracket links its first quarter-final to the match score, then lets the organizer preview advancement in remaining rounds. Standings derive from seeded results and confirmed scores, with group rankings, example qualifying positions, and sport-specific tie-break explanations. Player and team metrics are labeled as seeded samples.
+- Notifications are scoped to the demo account where applicable and track read state. Sign in as admin@example.com with the Platform Administrator demo role for /admin, user suspension, tournament visibility controls, report decisions, and the audit log.
+
+All changes are local to the current browser session and reset on reload. Scoring and administration demonstrate UI behavior rather than authoritative competition or access control. The bracket is one seeded eight-entry example. Shared standings surface confirmed fixture results and preloaded sample history; cricket NRR is omitted because complete innings data is unavailable. Fixture conflict checks compare venue-local start times, so they do not model venue duration or cross-timezone overlaps.
+
+Verification uses lint, the full Vitest suite, the Vite production build, and Edge scripts for Phases 1–5 at 1440, 768, and 390 pixels. Run the Phase 5 browser review with node scripts/review-competition.mjs while Vite is running. Review images are generated locally in review/phase-5.
+
+No new dependencies, APIs, accounts, or credentials were needed. The existing authorized GitHub remote was used for synchronization. Phase 6 awaits explicit approval. See IMPLEMENTATION_PLAN.md for phase progress.
+
+Phase 5 file inventory: added src/competition (fixtures, scoring, standings, bracket, statistics, styles, and tests), src/communications (notifications, announcements, demo data, and tests), src/admin (administration, demo data, and tests), scripts/review-competition.mjs, and IMPLEMENTATION_PLAN.md. Updated src/App.jsx, src/account/AccountPages.jsx, src/account/AuthScreen.jsx, src/discovery/Landing.jsx, src/discovery/PlayerDashboard.jsx, src/discovery/PublicLayout.jsx, src/discovery/TournamentDetails.jsx, src/management/TournamentManagement.jsx, and README.md.

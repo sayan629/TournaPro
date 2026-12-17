@@ -22,6 +22,7 @@ export const historicResults = [
   { slug: 'city-super-league-2026', group: '', sides: ['Eastside FC', 'Park United'], totals: [3, 0], winner: 0 },
   { slug: 'city-super-league-2026', group: '', sides: ['River City FC', 'Park United'], totals: [1, 0], winner: 0 },
   { slug: 'city-super-league-2026', group: '', sides: ['Eastside FC', 'Park United'], totals: [2, 1], winner: 0 },
+  { slug: 'hoops-invitational-2026', group: '', sides: ['Capital Hoops', 'Rising Suns'], totals: [90, 84], winner: 0 },
   { slug: 'winter-volleyball-open', group: 'A', sides: ['Crestline VBC', 'Harbour Blockers'], totals: [3, 2], winner: 0, deciding: true },
   { slug: 'winter-volleyball-open', group: 'B', sides: ['Summit Six', 'Seaside Aces'], totals: [0, 3], winner: 1 },
 ]

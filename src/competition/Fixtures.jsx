@@ -130,6 +130,6 @@ export function MatchDetails({ user, events, fixtures, saveFixture, renderScore 
       <Input id="fixture-cancel-reason" label="Cancellation reason" name="reason" required maxLength={300} />
       <div className="account-actions"><Button type="submit">Confirm cancellation</Button><Button type="button" secondary onClick={() => setAction('')}>Keep match</Button></div>
     </form></Card>}
-    {renderScore?.(fixture, event, manager && active)}
+    {renderScore?.(fixture, event, manager && (active || (event.status === 'Completed' && fixture.status === 'Completed')))}
   </div>
 }
