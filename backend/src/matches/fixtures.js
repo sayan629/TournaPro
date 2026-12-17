@@ -20,7 +20,7 @@ export async function lockEvent(models, tournament, user, session) {
   return event
 }
 
-export function createFixtureRoutes({ database, models, authenticate, changed = () => {} }) {
+export function createFixtureRoutes({ database, models, authenticate, changed = () => {}, recalculate = async () => {} }) {
   const router = Router()
   const { TournamentRegistration, Match, Group, MatchAudit } = models
 
@@ -40,6 +40,7 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
         await Match.insertMany(plan.matches.map(item => ({ tournament, ...item })), { session })
         event.fixturesGeneratedAt = new Date()
         await event.save({ session })
+        await recalculate(models, event, session)
         return { fixtures: plan.matches.length, groups: plan.groups.length }
       })
     } catch (error) {
