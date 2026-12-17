@@ -53,7 +53,7 @@ function Wizard({ event, user, saveEvent }) {
   }
 
   function changeSport(sport) {
-    setDraft(current => ({ ...current, sport, entryType: sportSettings[sport].types[0], config: configDefaults(sport) }))
+    setDraft(current => ({ ...current, sport, entryType: sportSettings[sport].types[0], minRoster: sport === 'Cricket' ? 11 : 2, config: configDefaults(sport) }))
   }
 
   function submit(event) {

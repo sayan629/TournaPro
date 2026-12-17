@@ -68,3 +68,13 @@ Created the discovery components, styles, seeded catalog, WebP assets and tests 
 Checks include npm run lint, npm test, npm run build and Edge browser runs for Phase 1, Phase 2 and Phase 3 at 1440, 768 and 390 pixels. The Phase 3 browser run covers public routes, search and pagination, fixture and standings content, demo sign-in, dashboard navigation, horizontal overflow and reduced motion.
 
 Phase 4 requires explicit user approval.
+
+## Phase 4 completion
+
+Teams and tournament management use the supplied Stitch references 8 My Teams, 9 Team Details, 10 Create/Edit Team, 11 Organizer Dashboard (desktop, tablet, and mobile), 12 Tournament Management, 13 Create Tournament Wizard, and 14 Registration Requests. The implementation reuses the account shell, dark navy surfaces, lime actions, Space Grotesk and Manrope, responsive cards, and shared form controls. The source design directory is preserved.
+
+Use /login with any fictional password of at least eight characters. Choose the Team Manager role with manager@example.com for seeded team ownership, Player with player@example.com for seeded invitations, or Tournament Organizer with organizer@example.com for seeded tournaments and their review queues. My Teams supports local crest previews, team creation and editing, roster changes, invitations, and membership requests. The organizer workspace supports tournament drafts, all six sport configurations, public and private visibility, publication and lifecycle controls. Public tournament details link to team, individual, or pair registration as eligible. My Registrations shows decisions and permits withdrawal within the demo registration window. Organizer review covers roster inspection, capacity, approvals, rejection reasons, and approved participants.
+
+The preview uses a fixed demo date of 17 December 2026 for consistent registration-window checks. Changes survive role changes in the same app instance and reset when the page reloads. Upload previews stay local, invitations send no messages, and role checks are UI-only. No external API, new service, dependency, or credentials were required. GitHub used the already configured origin and was authorized for the requested pushes. Cloudinary and email delivery were not requested or configured for this phase.
+
+Verification commands: npm run lint, npm test, npm run build, node scripts/review-management.mjs, node scripts/review.mjs, node scripts/review-account.mjs, and node scripts/review-discovery.mjs. Browser captures are local in review/phase-4. The implementation lives in src/management with routing and entry points in App.jsx, account navigation, and public discovery and details. Phase 5 requires explicit user approval.

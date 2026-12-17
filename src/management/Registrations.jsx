@@ -24,6 +24,10 @@ export function RegisterTournament({ user, events, registrations, teams, saveReg
     }
     if (!teamEntry && entry.roster.some(member => !member.name)) { setError('Enter the name of each participant.'); return }
     if (entry.partnerEmail === entry.owner) { setError('The partner must use a different email address.'); return }
+    if (teamEntry && event.participants?.some(name => name.toLowerCase() === team.name.toLowerCase())) {
+      setError('This team is already approved for the tournament.')
+      return
+    }
     if (duplicateEntry(registrations, entry)) { setError('An active registration already exists for this entry.'); return }
     const status = approvedCount(event, registrations) >= +event.capacity ? 'Waitlisted' : 'Pending'
     saveRegistration({ ...entry, id: crypto.randomUUID(), status })
@@ -85,6 +89,10 @@ function ReviewCard({ event, item, registrations, saveRegistration }) {
   const canReview = ['Pending', 'Waitlisted'].includes(item.status) && ['Registration open', 'Registration closed', 'Upcoming'].includes(event.status)
 
   function approve() {
+    if (item.type === 'Team' && (item.roster.length < +event.minRoster || item.roster.length > +event.maxRoster)) {
+      setError('This roster does not meet the tournament size requirements.')
+      return
+    }
     if (approvedCount(event, registrations) >= +event.capacity) {
       setError('All tournament places are already approved.')
       return

@@ -37,7 +37,7 @@ export const formats = ['Single elimination', 'Round robin', 'Group stage and kn
 
 export const draftDefaults = {
   name: '', sport: 'Cricket', description: '', visibility: 'Public', format: formats[0],
-  entryType: 'Team', capacity: 16, minRoster: 2, maxRoster: 15,
+  entryType: 'Team', capacity: 16, minRoster: 11, maxRoster: 15,
   opens: demoToday, closes: '2027-01-08', start: '2027-01-14', end: '2027-02-02',
   location: '', venue: '', timezone: 'Asia/Kolkata', rules: '',
   config: configDefaults('Cricket'),

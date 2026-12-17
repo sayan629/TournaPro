@@ -48,7 +48,7 @@ export function MyTeams({ user, teams, saveTeam }) {
         const pending = team.membership.some(item => item.email === email && item.status === 'Pending')
         return <div className="management-row" key={team.id}>
           <div><strong>{team.name}</strong><p>{team.sport} · {team.location}</p></div>
-          <Button secondary disabled={pending} onClick={() => saveTeam({ ...team,
+          <Button secondary aria-label={pending ? 'Pending response from ' + team.name : 'Request to join ' + team.name} disabled={pending} onClick={() => saveTeam({ ...team,
             membership: [...team.membership.filter(item => item.email !== email || item.type !== 'Request'),
               { name: user.name, email, type: 'Request', status: 'Pending' }],
           })}>{pending ? 'Pending response' : 'Request to join'}</Button>
