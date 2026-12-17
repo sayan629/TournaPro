@@ -1,0 +1,25 @@
+/* Shared foundation tokens. Final branding remains a later decision. */
+:root {
+ --font-body: Inter, 'Segoe UI', sans-serif;
+ --color-text: #202c29;
+ --color-background: #f5f6f3;
+ --color-surface: #fff;
+ --accent: #255d49;
+ --border: #dfe4de;
+ --muted: #66716b;
+ --color-error: #9a2929;
+ --color-success: #255d49;
+ --color-focus: #bd6c2b;
+ --space-1: 4px;
+ --space-2: 8px;
+ --space-3: 12px;
+ --space-4: 16px;
+ --space-6: 24px;
+ --space-8: 32px;
+ --radius-sm: 6px;
+ --radius: 12px;
+ --shadow-dialog: 0 20px 70px #172a2330;
+ --text-sm: 12px;
+ --text-body: 14px;
+ --text-heading: 19px;
+}

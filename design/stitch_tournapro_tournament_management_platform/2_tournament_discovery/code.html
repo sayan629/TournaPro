@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Tournaments — TournaPro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-lime': '#A3E635',
+        'live-red': '#F87171',
+        'live-red-container': '#3B1219',
+        'success': '#22C55E',
+        'success-container': '#0E2E1C',
+        'warning': '#F59E0B',
+        'warning-container': '#332309',
+        'sport-cricket': '#38BDF8',
+        'sport-football': '#34D399',
+        'sport-badminton': '#F472B6',
+        'sport-basketball': '#FB923C',
+        'sport-volleyball': '#FACC15',
+        'sport-esports': '#A78BFA',
+        'light-primary': '#446900',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#A3E635',
+        'light-on-primary-container': '#213600',
+        'light-secondary': '#496719',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C7EC8E',
+        'light-on-secondary-container': '#4D6C1D',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#181C24',
+        'light-surface': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#EBEDFA',
+        'light-surface-container-high': '#E5E8F4',
+        'light-surface-container-highest': '#DFE2EE',
+        'light-on-surface': '#181C24',
+        'light-on-surface-variant': '#424936',
+        'light-outline': '#727A64',
+        'light-outline-variant': '#C2CAB0',
+        'dark-primary': '#CCFF80',
+        'dark-on-primary': '#213600',
+        'dark-primary-container': '#A3E635',
+        'dark-on-primary-container': '#213600',
+        'dark-secondary': '#AED278',
+        'dark-on-secondary': '#213600',
+        'dark-secondary-container': '#355102',
+        'dark-on-secondary-container': '#A1C46B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F131C',
+        'dark-on-background': '#DFE2EE',
+        'dark-surface': '#0F131C',
+        'dark-surface-dim': '#0A0E16',
+        'dark-surface-bright': '#353942',
+        'dark-surface-container-lowest': '#0A0E16',
+        'dark-surface-container-low': '#181C24',
+        'dark-surface-container': '#1C2028',
+        'dark-surface-container-high': '#262A33',
+        'dark-surface-container-highest': '#31353E',
+        'dark-on-surface': '#DFE2EE',
+        'dark-on-surface-variant': '#9BA3B4',
+        'dark-outline': '#646D7E',
+        'dark-outline-variant': '#2C3340',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Public Navigation (Shared Shell) -->
+  <header class="sticky top-0 z-40 bg-dark-surface border-b border-dark-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="#top" class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#1C2028"></rect>
+          <path d="M9 10H23V13.5H17.75V23H14.25V13.5H9V10Z" fill="#A3E635"></path>
+          <circle cx="22.5" cy="20.5" r="2.5" fill="#CCFF80"></circle>
+        </svg>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-dark-on-surface leading-none" data-design-text-token="title-md">TournaPro</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant leading-none mt-0.5" data-design-text-token="label-sm">Every Tournament. One Platform.</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-xl">
+        <a href="#home" class="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change" data-design-text-token="label-lg">Home</a>
+        <a href="#explore" class="font-label text-label-lg text-dark-primary transition-colors duration-state-change" data-design-text-token="label-lg">Explore Tournaments</a>
+        <a href="#sports" class="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change" data-design-text-token="label-lg">Sports</a>
+        <a href="#about" class="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change" data-design-text-token="label-lg">About</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <a href="#login" class="px-gutter-md py-2 rounded font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change" data-design-text-token="label-lg">Login</a>
+        <a href="#get-started" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2 rounded bg-dark-primary-container text-dark-on-primary-container hover:bg-dark-primary active:scale-[0.98] transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Get Started</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Explore tournaments</h1>
+        <p class="font-body text-body-md text-dark-on-surface-variant mt-1" data-design-text-token="body-md">Browse open registrations, live leagues, and upcoming championships across six sports (Demo).</p>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Showing 6 of 42 tournaments</span>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <section aria-label="Filters" class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+        <div class="md:col-span-5 relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-dark-on-surface-variant text-[20px]" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search tournament, organizer, or city..." class="w-full pl-10 pr-3.5 py-2.5 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface placeholder-dark-on-surface-variant font-body text-body-md focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+        </div>
+        <div class="md:col-span-2">
+          <select aria-label="Filter by status" class="w-full px-3 py-2.5 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-body text-body-md focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+            <option>All Statuses</option>
+            <option>Registration Open</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <select aria-label="Filter by location or date" class="w-full px-3 py-2.5 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-body text-body-md focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+            <option>Any Location</option>
+            <option>London, UK</option>
+            <option>Mumbai, IN</option>
+            <option>Online (Global)</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <select aria-label="Sort tournaments" class="w-full px-3 py-2.5 rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-body text-body-md focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+            <option>Sort: Upcoming</option>
+            <option>Sort: Most Teams</option>
+            <option>Sort: Closing Soon</option>
+          </select>
+        </div>
+        <div class="md:col-span-1 flex items-center justify-end gap-1">
+          <button id="view-grid-btn" type="button" aria-label="Grid view" aria-pressed="true" class="w-10 h-10 rounded flex items-center justify-center bg-dark-surface-container-high text-dark-primary border border-dark-primary/40 cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          </button>
+          <button id="view-list-btn" type="button" aria-label="List view" aria-pressed="false" class="w-10 h-10 rounded flex items-center justify-center bg-dark-surface-container-lowest text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">view_list</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sport Category Chips -->
+      <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-md cursor-pointer" data-design-text-token="label-md">All Sports</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Cricket</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Football</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Badminton</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Basketball</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Volleyball</button>
+        <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">Esports</button>
+      </div>
+    </section>
+
+    <!-- Tournament Grid -->
+    <section id="tournament-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md overflow-hidden flex flex-col justify-between hover:border-dark-outline transition-colors duration-state-change">
+        <div>
+          <img src="images/image_1.png" alt="Cricket pitch" class="w-full h-40 object-cover">
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-sport-cricket uppercase" data-design-text-token="label-sm">Cricket • T20</span>
+              <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-success font-label text-label-sm" data-design-text-token="label-sm">Registration Open</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Metro Premier T20 Cup</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Jan 14 – Feb 02, 2027 • Mumbai, IN</p>
+          </div>
+        </div>
+        <div class="px-gutter-lg py-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">12 / 16 Teams</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">View Details</a>
+        </div>
+      </article>
+
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md overflow-hidden flex flex-col justify-between hover:border-dark-outline transition-colors duration-state-change">
+        <div>
+          <img src="images/image_2.png" alt="Football pitch" class="w-full h-40 object-cover">
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-sport-football uppercase" data-design-text-token="label-sm">Football • 11v11</span>
+              <span class="px-2.5 py-0.5 rounded-sm bg-live-red-container text-live-red font-label text-label-sm uppercase" data-design-text-token="label-sm">In Progress</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">City Super League 2026</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Dec 04 – Dec 28, 2026 • London, UK</p>
+          </div>
+        </div>
+        <div class="px-gutter-lg py-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">24 / 24 Teams</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">Follow Live</a>
+        </div>
+      </article>
+
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md overflow-hidden flex flex-col justify-between hover:border-dark-outline transition-colors duration-state-change">
+        <div>
+          <img src="images/image_3.png" alt="Esports stage" class="w-full h-40 object-cover">
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-sport-esports uppercase" data-design-text-token="label-sm">Esports • 5v5</span>
+              <span class="px-2.5 py-0.5 rounded-sm bg-warning-container text-warning font-label text-label-sm" data-design-text-token="label-sm">Closing Soon</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Valorant Spike Series</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Jan 09 – Jan 18, 2027 • Online (EU/NA)</p>
+          </div>
+        </div>
+        <div class="px-gutter-lg py-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">29 / 32 Squads</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">Register Squad</a>
+        </div>
+      </article>
+
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-dark-outline transition-colors duration-state-change">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-sport-badminton uppercase" data-design-text-token="label-sm">Badminton • Singles</span>
+            <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-success font-label text-label-sm" data-design-text-token="label-sm">Registration Open</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">National Badminton Open</h2>
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Jan 22 – Jan 25, 2027 • Bengaluru, IN</p>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">BWF-format 64-player knockout draw across 8 indoor courts.</p>
+        </div>
+        <div class="pt-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">48 / 64 Players</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">View Details</a>
+        </div>
+      </article>
+
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-dark-outline transition-colors duration-state-change">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-sport-basketball uppercase" data-design-text-token="label-sm">Basketball • 5v5</span>
+            <span class="px-2.5 py-0.5 rounded-sm bg-live-red-container text-live-red font-label text-label-sm uppercase" data-design-text-token="label-sm">In Progress</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Hoops Invitational 2026</h2>
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Dec 10 – Dec 22, 2026 • Chicago, US</p>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">12-team conference round-robin leading into 4-team finals.</p>
+        </div>
+        <div class="pt-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">12 / 12 Teams</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">View Standings</a>
+        </div>
+      </article>
+
+      <article class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-dark-outline transition-colors duration-state-change">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-sport-volleyball uppercase" data-design-text-token="label-sm">Volleyball • 6v6</span>
+            <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-success font-label text-label-sm" data-design-text-token="label-sm">Registration Open</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Winter Volleyball Open</h2>
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Feb 05 – Feb 09, 2027 • Berlin, DE</p>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Best-of-5 set indoor championship for club and university squads.</p>
+        </div>
+        <div class="pt-gutter-md border-t border-dark-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">10 / 16 Teams</span>
+          <a href="#details" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">View Details</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Pagination -->
+    <nav aria-label="Pagination" class="flex items-center justify-between pt-gutter-md border-t border-dark-outline-variant">
+      <button type="button" disabled class="px-gutter-md py-2 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-outline font-label text-label-md opacity-50 cursor-not-allowed" data-design-text-token="label-md">Previous</button>
+      <div class="flex items-center gap-gutter-xs tabular-nums">
+        <button type="button" class="w-9 h-9 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-md cursor-pointer" data-design-text-token="label-md">1</button>
+        <button type="button" class="w-9 h-9 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">2</button>
+        <button type="button" class="w-9 h-9 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer" data-design-text-token="label-md">3</button>
+      </div>
+      <button type="button" class="px-gutter-md py-2 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-md cursor-pointer" data-design-text-token="label-md">Next</button>
+    </nav>
+  </main>
+
+  <footer class="bg-dark-surface-dim border-t border-dark-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-lg py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-sm">
+        <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#1C2028"></rect>
+          <path d="M9 10H23V13.5H17.75V23H14.25V13.5H9V10Z" fill="#A3E635"></path>
+          <circle cx="22.5" cy="20.5" r="2.5" fill="#CCFF80"></circle>
+        </svg>
+        <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">TournaPro</span>
+        <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">— Every Tournament. One Platform.</span>
+      </div>
+      <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">© 2026 TournaPro</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const grid = document.getElementById('tournament-grid');
+      const gridBtn = document.getElementById('view-grid-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      gridBtn.addEventListener('click', function () {
+        grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch';
+      });
+      listBtn.addEventListener('click', function () {
+        grid.className = 'grid grid-cols-1 gap-gutter-md items-stretch';
+      });
+    })();
+  </script>
+
+
+</body></html>

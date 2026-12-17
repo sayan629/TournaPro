@@ -1,0 +1,281 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Northern Knights — Team Details — TournaPro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-lime': '#A3E635',
+        'live-red': '#F87171',
+        'live-red-container': '#3B1219',
+        'success': '#22C55E',
+        'success-container': '#0E2E1C',
+        'warning': '#F59E0B',
+        'warning-container': '#332309',
+        'sport-cricket': '#38BDF8',
+        'sport-football': '#34D399',
+        'sport-badminton': '#F472B6',
+        'sport-basketball': '#FB923C',
+        'sport-volleyball': '#FACC15',
+        'sport-esports': '#A78BFA',
+        'light-primary': '#446900',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#A3E635',
+        'light-on-primary-container': '#213600',
+        'light-secondary': '#496719',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C7EC8E',
+        'light-on-secondary-container': '#4D6C1D',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#181C24',
+        'light-surface': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F3FF',
+        'light-surface-container': '#EBEDFA',
+        'light-surface-container-high': '#E5E8F4',
+        'light-surface-container-highest': '#DFE2EE',
+        'light-on-surface': '#181C24',
+        'light-on-surface-variant': '#424936',
+        'light-outline': '#727A64',
+        'light-outline-variant': '#C2CAB0',
+        'dark-primary': '#CCFF80',
+        'dark-on-primary': '#213600',
+        'dark-primary-container': '#A3E635',
+        'dark-on-primary-container': '#213600',
+        'dark-secondary': '#AED278',
+        'dark-on-secondary': '#213600',
+        'dark-secondary-container': '#355102',
+        'dark-on-secondary-container': '#A1C46B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F131C',
+        'dark-on-background': '#DFE2EE',
+        'dark-surface': '#0F131C',
+        'dark-surface-dim': '#0A0E16',
+        'dark-surface-bright': '#353942',
+        'dark-surface-container-lowest': '#0A0E16',
+        'dark-surface-container-low': '#181C24',
+        'dark-surface-container': '#1C2028',
+        'dark-surface-container-high': '#262A33',
+        'dark-surface-container-highest': '#31353E',
+        'dark-on-surface': '#DFE2EE',
+        'dark-on-surface-variant': '#9BA3B4',
+        'dark-outline': '#646D7E',
+        'dark-outline-variant': '#2C3340',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Player / Team Manager Collapsible Sidebar (Shared Shell) -->
+  <aside id="app-sidebar" class="w-64 shrink-0 min-h-[1024px] bg-dark-surface-dim border-r border-dark-outline-variant flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="p-gutter-md flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between px-2 pt-1">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm">
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#1C2028"></rect>
+            <path d="M9 10H23V13.5H17.75V23H14.25V13.5H9V10Z" fill="#A3E635"></path>
+            <circle cx="22.5" cy="20.5" r="2.5" fill="#CCFF80"></circle>
+          </svg>
+          <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">TournaPro</span>
+        </a>
+      </div>
+      <nav aria-label="Player" class="flex flex-col gap-1">
+        <a href="#dashboard" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Dashboard</span></a>
+        <a href="#my-teams" class="flex items-center gap-3 px-3 py-2 rounded bg-dark-surface-container-high text-dark-primary font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">groups</span><span>My Teams</span></a>
+        <a href="#explore" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">travel_explore</span><span>Explore Tournaments</span></a>
+        <a href="#match-centre" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">scoreboard</span><span>Match Centre</span></a>
+        <a href="#stats" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span>Player Stats</span></a>
+        <a href="#notifications" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">notifications</span><span>Notifications</span></a>
+        <a href="#settings" class="flex items-center gap-3 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container font-label text-label-lg" data-design-text-token="label-lg"><span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span></a>
+      </nav>
+    </div>
+    <div class="p-gutter-md border-t border-dark-outline-variant flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+        <span class="font-headline text-label-lg text-dark-primary">RS</span>
+      </div>
+      <div class="min-w-0">
+        <p class="font-label text-label-md text-dark-on-surface truncate">Rohan Sharma</p>
+        <p class="font-body text-body-sm text-dark-on-surface-variant truncate">Team Manager</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Contextual Header -->
+    <header class="h-16 px-gutter-lg border-b border-dark-outline-variant bg-dark-surface flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="#my-teams" class="w-9 h-9 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container" aria-label="Back to My Teams">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <h1 class="font-headline text-headline-sm text-dark-on-surface" data-design-text-token="headline-sm">Northern Knights</h1>
+      </div>
+      <a href="#edit-team" class="px-gutter-md py-2 rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container-highest font-label text-label-md" data-design-text-token="label-md">Edit Team</a>
+    </header>
+
+    <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+      <!-- Team Profile Banner -->
+      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-16 h-16 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+            <span class="font-display text-headline-md text-sport-cricket">NK</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Northern Knights</h2>
+              <span class="font-label text-label-sm text-sport-cricket uppercase" data-design-text-token="label-sm">Cricket</span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant mt-1" data-design-text-token="body-md">Mumbai, India • Managed by Rohan Sharma • Founded 2023 (Demo)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-lg tabular-nums">
+          <div>
+            <span class="font-display text-headline-md text-dark-primary">12W - 3L</span>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Season Record</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <!-- Team Roster -->
+        <section class="lg:col-span-8 bg-dark-surface-container border border-dark-outline-variant rounded-md overflow-hidden">
+          <div class="px-gutter-lg py-gutter-md border-b border-dark-outline-variant flex items-center justify-between">
+            <h3 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Squad roster (15)</h3>
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Verified for Metro Premier T20</span>
+          </div>
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+              <tr>
+                <th class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">#</th>
+                <th class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">Player</th>
+                <th class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">Role / Position</th>
+                <th class="px-gutter-md py-3 text-right font-label text-label-md text-dark-on-surface-variant">Matches</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dark-outline-variant tabular-nums">
+              <tr>
+                <td class="px-gutter-md py-3 font-label text-label-md text-dark-primary">07</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-dark-on-surface font-semibold">Rohan Sharma (C)</td>
+                <td class="px-gutter-md py-3 font-body text-body-sm text-dark-on-surface-variant">Opening Batter</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-dark-on-surface-variant">15</td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">18</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-dark-on-surface font-semibold">Karthik Nair</td>
+                <td class="px-gutter-md py-3 font-body text-body-sm text-dark-on-surface-variant">Wicketkeeper Batter</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-dark-on-surface-variant">15</td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">24</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-dark-on-surface font-semibold">Arjun Deshmukh</td>
+                <td class="px-gutter-md py-3 font-body text-body-sm text-dark-on-surface-variant">All-Rounder</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-dark-on-surface-variant">14</td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-3 font-label text-label-md text-dark-on-surface-variant">93</td>
+                <td class="px-gutter-md py-3 font-body text-body-md text-dark-on-surface font-semibold">Vikram Iyer</td>
+                <td class="px-gutter-md py-3 font-body text-body-sm text-dark-on-surface-variant">Fast Bowler</td>
+                <td class="px-gutter-md py-3 text-right font-body text-body-md text-dark-on-surface-variant">15</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Participation & Past Results -->
+        <div class="lg:col-span-4 flex flex-col gap-gutter-lg">
+          <section class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Active tournaments</h3>
+            <div class="p-3 rounded bg-dark-surface-container-low border border-dark-outline-variant">
+              <p class="font-headline text-title-md text-dark-on-surface">Metro Premier T20 Cup</p>
+              <p class="font-body text-body-sm text-dark-primary mt-0.5">1st in Group A • Semi-Finalist</p>
+            </div>
+          </section>
+          <section class="bg-dark-surface-container border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Past results</h3>
+            <div class="p-3 rounded bg-dark-surface-container-low border border-dark-outline-variant tabular-nums">
+              <p class="font-body text-body-sm text-dark-on-surface font-semibold">Won vs Deccan Royals</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant">192/5 vs 168/8 • Dec 12</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

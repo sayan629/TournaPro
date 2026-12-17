@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Button, Card, Feedback, Input } from '../components'
+
+import { roles } from './roles'
+
+const copy = {
+  login: ['Sign in to TournaPro', 'Access your tournaments, teams, and live match controls.', 'Sign in'],
+  register: ['Create your TournaPro account', 'Every tournament. One platform.', 'Create account'],
+  forgot: ['Reset your password', 'Enter your account email to preview a reset request.', 'Send reset link'],
+  reset: ['Choose a new password', 'Preview the password reset form.', 'Reset password'],
+}
+
+export function AuthScreen({ mode, onSignIn, onRequestReset }) {
+  const navigate = useNavigate()
+  const [errors, setErrors] = useState({})
+  const [visible, setVisible] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [role, setRole] = useState('player')
+  const [title, description, action] = copy[mode]
+  const registration = mode === 'register'
+  const login = mode === 'login'
+  const reset = mode === 'reset'
+
+  function submit(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const value = key => String(fields.get(key) ?? '').trim()
+    const password = String(fields.get('password') ?? '')
+    const problems = {}
+    if (registration && !value('name')) problems.name = 'Enter your full name.'
+    if (!reset && (!value('email') || form.elements.email.validity.typeMismatch)) problems.email = 'Enter a valid email address.'
+    if (mode !== 'forgot' && password.length < 8) problems.password = 'Use at least 8 characters.'
+    if ((registration || reset) && password !== fields.get('confirm')) problems.confirm = 'Passwords must match.'
+    setErrors(problems)
+    const firstError = Object.keys(problems)[0]
+    if (firstError) {
+      form.elements.namedItem(firstError)?.focus()
+      return
+    }
+    if (mode === 'forgot') {
+      onRequestReset()
+      setSent(true)
+      return
+    }
+    if (reset) {
+      setSent(true)
+      return
+    }
+    const email = value('email')
+    onSignIn({ email, name: value('name') || email.split('@')[0], role })
+    navigate('/dashboard')
+  }
+
+  function field(name, label, props = {}) {
+    const message = errors[name]
+    return (
+      <div className="account-field">
+        <Input id={name} name={name} label={label} aria-invalid={Boolean(message)}
+          aria-describedby={message ? name + '-error' : undefined} required {...props} />
+        {message && <p id={name + '-error'} className="field-error" role="alert">{message}</p>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="account-theme auth-screen">
+      <a className="skip" href="#main">Skip to content</a>
+      <main id="main" tabIndex={-1} className="auth-main">
+        <Card className="auth-card">
+          <div className="auth-heading">
+            <Link to="/" aria-label="TournaPro workspace"><img src="/account-mark.svg" alt="" width="40" height="40" /></Link>
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </div>
+          {(login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
+          {sent ? (
+            <div className="account-confirmation">
+              <Feedback>{reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>
+              {!reset && <Link to="/reset-password">Open demo reset form</Link>}
+            </div>
+          ) : (
+            <form noValidate onSubmit={submit} className="account-form">
+              {registration && field('name', 'Full name', { autoComplete: 'name', placeholder: 'Elena Rostova', maxLength: 80 })}
+              {!reset && field('email', 'Email address', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com', maxLength: 254 })}
+              {(registration || login) && (
+                <label className="field">
+                  {registration ? 'Account type' : 'Demo role'}
+                  <select value={role} onChange={event => setRole(event.target.value)}>
+                    {Object.entries(roles).filter(([key]) => !registration || key !== 'admin').map(([key, label]) =>
+                      <option key={key} value={key}>{label}</option>
+                    )}
+                  </select>
+                </label>
+              )}
+              {mode !== 'forgot' && (
+                <div className={registration || reset ? 'password-grid' : ''}>
+                  <div>
+                    {login && <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>}
+                    <div className={login ? 'password-field' : ''}>
+                      {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: 'Min. 8 characters' })}
+                      {login && <button type="button" className="password-toggle" aria-pressed={visible}
+                        onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>}
+                    </div>
+                  </div>
+                  {(registration || reset) && field('confirm', 'Confirm password', { type: 'password', autoComplete: 'new-password', placeholder: 'Repeat password' })}
+                </div>
+              )}
+              <Button type="submit">{action}</Button>
+            </form>
+          )}
+          <p className="auth-footer">{login ? <>New to TournaPro? <Link to="/register">Create an account</Link></>
+            : registration ? <>Already have an account? <Link to="/login">Sign in</Link></>
+              : <Link to="/login">← Back to sign in</Link>}</p>
+        </Card>
+      </main>
+    </div>
+  )
+}
+

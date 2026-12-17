@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { BrowserRouter, Navigate, NavLink, Route, Routes, Link } from 'react-router-dom'
+import { Badge, Button, Card, Feedback, Input, Modal, Table } from './components'
+import './App.css'
+import { AuthScreen } from './account/AuthScreen'
+import { AccountLayout, Dashboard, EditProfile, Profile, Settings } from './account/AccountPages'
+import './account/account.css'
+const areas = [['/', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
+function Foundation() {
+ const [open,setOpen] = useState(false)
+ return <><div className="eyebrow">YOUR TOURNAMENT WORKSPACE</div><div className="page-heading"><div><h1>Every sport.<br/>One starting line.</h1><p>The foundation for your next tournament, from first entry to final whistle.</p></div><span className="edition">FOUNDATION<br/><strong>01 / 10</strong></span></div><Card className="feature"><div><Badge>PHASE 1 · FRONTEND FOUNDATION</Badge><h2>A place for the whole competition.</h2><p>Navigation, shared components, and responsive layouts are ready to explore. Tournament operations arrive in later phases.</p><Link className="button light" to="/tournaments">Explore the workspace <span>↗</span></Link></div><div className="court" aria-hidden="true"><div className="court-line"/><span className="court-circle"/><b>TP</b></div></Card><div className="section-heading"><h2>Built for your game</h2><span>6 supported sports · planned</span></div><div className="sports">{['Cricket','Football','Badminton','Basketball','Volleyball','Esports'].map((s,i)=><div key={s}><span className="sport-number">0{i+1}</span><strong>{s}</strong><span>↗</span></div>)}</div><div className="bottom-grid"><Card><div className="section-heading"><h2>Workspace map</h2><Badge>PREVIEW</Badge></div><Table columns={['Area','Purpose','Status']} rows={[[<Link key="teams" to="/teams">Teams</Link>,'Rosters & memberships','Planned'],[<Link key="fixtures" to="/fixtures">Fixtures</Link>,'Schedules & match centre','Planned'],[<Link key="standings" to="/standings">Standings</Link>,'Results & progression','Planned']]}/></Card><Card><h2>Interface essentials</h2><p>Try the shared controls used throughout TournaPro.</p><Input id="preview-name" label="Preview tournament name" placeholder="e.g. Campus Cup"/><Button onClick={()=>setOpen(true)}>Open component preview</Button></Card></div><Modal open={open} onClose={()=>setOpen(false)} title="Component preview"><Feedback>This is a local interface preview. No data is submitted.</Feedback></Modal></>
+}
+function Placeholder({ title }) { return <><div className="eyebrow">WORKSPACE / {title.toUpperCase()}</div><h1>{title}</h1><Card><Badge>PLANNED AREA</Badge><h2>Your {title.toLowerCase()} workspace starts here.</h2><p>This route is part of the frontend foundation. Its product workflows will be implemented in the approved later phase.</p><Link className="button" to="/">Return to workspace</Link></Card></> }
+function FoundationShell({ user }){ const [menu,setMenu]=useState(false); return <><a className="skip" href="#main">Skip to content</a><aside id="mobile-nav" className={menu?'sidebar expanded':'sidebar'}><Link to="/" className="brand"><span>t.</span>TournaPro</Link><div className="workspace-label">PLATFORM WORKSPACE</div><nav aria-label="Main navigation">{areas.filter(([path]) => path !== '/organizer' && path !== '/admin' && (user || !['/profile','/notifications'].includes(path))).map(([path,label,icon])=><NavLink end={path==='/'} key={path} to={path} onClick={()=>setMenu(false)}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}<Link to={user ? "/dashboard" : "/login"}>{user ? "Dashboard" : "Sign in"}</Link></nav><div className="sidebar-footer"><span className="status-dot"/> Frontend preview<p>{user ? user.name : "Guest / Spectator"}</p></div></aside><div className="app"><header><span className="breadcrumb">TournaPro <span>/</span> Workspace</span><button className="menu-toggle" aria-expanded={menu} aria-controls="mobile-nav" onClick={()=>setMenu(!menu)}>Menu</button><span className="preview-label">DEVELOPMENT PREVIEW</span></header><main id="main" tabIndex="-1"><Routes><Route path="/" element={<Foundation/>}/>{areas.slice(1).map(([path,title])=><Route key={path} path={`${path}/*`} element={<Placeholder title={title}/>}/>)}{['registrations','announcements','matches','reports'].map(p=><Route key={p} path={`/${p}/*`} element={<Placeholder title={p[0].toUpperCase()+p.slice(1)}/>}/>)}<Route path="*" element={<Placeholder title="Page not found"/>}/></Routes><footer>TournaPro <span>Phase 1 · Interface foundation · No live tournament data</span></footer></main></div></> }
+
+
+
+
+export default function App() {
+  const [user, setUser] = useState(null)
+  const [resetRequested, setResetRequested] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  function update(fields, message = 'Profile saved for this demo session.') {
+    setUser(current => ({ ...current, ...fields }))
+    setNotice(message)
+  }
+
+  function signOut() {
+    setUser(null)
+    setNotice('')
+    setResetRequested(false)
+  }
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={setUser} />} />
+        <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={setUser} />} />
+        <Route path="/forgot-password" element={<AuthScreen key="forgot" mode="forgot" onRequestReset={() => setResetRequested(true)} />} />
+        <Route path="/reset-password" element={resetRequested
+          ? <AuthScreen key="reset" mode="reset" />
+          : <Navigate to="/forgot-password" replace />} />
+        <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
+          <Route path="/dashboard" element={user && <Dashboard user={user} />} />
+          <Route path="/profile" element={user && <Profile user={user} />} />
+          <Route path="/profile/edit" element={user && <EditProfile user={user} update={update} />} />
+          <Route path="/settings" element={user && <Settings user={user} update={update} />} />
+          <Route path="/organizer" element={user?.role === 'organizer' ? <Dashboard user={user} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/admin" element={user?.role === 'admin' ? <Dashboard user={user} /> : <Navigate to="/dashboard" replace />} />
+        </Route>
+        <Route path="*" element={<FoundationShell user={user} />} />
+      </Routes>
+      {user && notice && <div className="account-theme account-toast"><Feedback>{notice}</Feedback>
+        <Button secondary onClick={() => setNotice('')}>Dismiss</Button></div>}
+    </BrowserRouter>
+  )
+}
