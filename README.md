@@ -105,3 +105,7 @@ The Phase 6 backend tests use an isolated store and real HTTP, bcrypt, and JWT o
 ## Phase 7 completion
 
 Teams, tournament lifecycle, all six sports, and capacity-aware registration APIs are in backend/src/competition. The backend README documents endpoints, roles, storage configuration and data constraints. The frontend remains on mock workflows. Cloudinary is unconfigured and PNG storage is optional for isolated loopback development.
+
+## Phase 8 completion
+
+The backend now generates approved-entry fixtures, validates and records six sports, advances knockout winners, builds group and league standings, and delivers authenticated Socket.IO updates and in-app announcements and notices. See backend/README.md for REST and Socket.IO contracts and scoring rules. The current Atlas connection was verified with a read-only ping. Phase 8 writes and transaction behavior were tested using isolated mocks. Phase 9 awaits explicit approval.

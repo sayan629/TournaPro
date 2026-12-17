@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { respond } from '../http.js'
 import { conflict, list, optionalAuth, paging, same, id, text } from '../competition/validation.js'
-import { visibleEvent } from './fixtures.js'
+import { entryLabels, visibleEvent } from './fixtures.js'
 import { evaluateScore } from './scoring.js'
 
 const rules = {
@@ -92,7 +92,8 @@ export function createStandingsRoutes({ models, authenticate }) {
     const params = paging(req.query, ['group'])
     const filter = { tournament, ...(req.query.group !== undefined && { group: text(req.query.group, 'group', 8) }) }
     const result = await list(models.Standing, filter, params, { group: 1, rank: 1, participant: 1 }, '-__v')
-    respond(res, { ...result, sport: event.sport, tieBreak: rules[event.sport].tieBreak })
+    const entries = await entryLabels(models, tournament, result.items.map(row => row.participant))
+    respond(res, { ...result, entries, sport: event.sport, tieBreak: rules[event.sport].tieBreak })
   })
   router.get('/tournaments/:tournamentId/groups', optionalAuth(authenticate), async (req, res) => {
     const tournament = id(req.params.tournamentId)
@@ -103,7 +104,8 @@ export function createStandingsRoutes({ models, authenticate }) {
     const tournament = id(req.params.tournamentId)
     const event = await visibleEvent(models, tournament, req.auth?.user)
     const result = await list(models.Match, { tournament, stage: 'knockout' }, paging(req.query), { round: 1, ordinal: 1 }, '-__v')
-    respond(res, { ...result, champion: event.champion || null })
+    const entries = [...new Set(result.items.flatMap(match => match.sides.filter(Boolean).map(String)))]
+    respond(res, { ...result, entries: await entryLabels(models, tournament, entries), champion: event.champion || null })
   })
   return router
 }

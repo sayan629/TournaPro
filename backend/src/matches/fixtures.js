@@ -11,6 +11,17 @@ export async function visibleEvent(models, tournament, user) {
   return event
 }
 
+export async function entryLabels(models, tournament, entries) {
+  if (!entries.length) return []
+  const filter = { tournament, status: 'approved', _id: { $in: entries } }
+  const rows = await models.TournamentRegistration.find(filter, 'entryType team participantUsers')
+    .populate('team', 'name').populate('participantUsers', 'fullName').lean()
+  return rows.map(row => ({
+    id: row._id,
+    label: row.team?.name || row.participantUsers.map(user => user.fullName).join(' / '),
+  }))
+}
+
 export async function lockEvent(models, tournament, user, session) {
   const event = await models.Tournament.findOneAndUpdate({ _id: tournament }, { $inc: { fixtureRevision: 1 } },
     { session, returnDocument: 'after' })
@@ -61,14 +72,16 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
     if (req.query.stage !== undefined) filter.stage = choice(req.query.stage, ['league', 'group', 'knockout'], 'stage')
     if (req.query.group !== undefined) filter.group = text(req.query.group, 'group', 8)
     if (req.query.status !== undefined) filter.status = choice(req.query.status, ['scheduled', 'live', 'paused', 'completed', 'cancelled', 'bye'], 'status')
-    respond(res, await list(Match, filter, params, { stage: 1, round: 1, ordinal: 1, _id: 1 }, '-__v'))
+    const result = await list(Match, filter, params, { stage: 1, round: 1, ordinal: 1, _id: 1 }, '-__v')
+    const entries = [...new Set(result.items.flatMap(match => match.sides.filter(Boolean).map(String)))]
+    respond(res, { ...result, entries: await entryLabels(models, tournament, entries) })
   })
 
   router.get('/matches/:matchId', optionalAuth(authenticate), async (req, res) => {
     const match = await Match.findById(id(req.params.matchId)).select('-__v').lean()
     if (!match) missing('Match')
     await visibleEvent(models, match.tournament, req.auth?.user)
-    respond(res, match)
+    respond(res, { ...match, entries: await entryLabels(models, match.tournament, match.sides.filter(Boolean)) })
   })
 
   router.patch('/matches/:matchId/schedule', authenticate, async (req, res) => {

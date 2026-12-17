@@ -115,3 +115,50 @@ Draft create and replace accept name, slug, description, sport, visibility (publ
 Team is indexed by owner, sport, and canonical name. TeamMembership uniquely references a team and user. TeamInvitation represents invitations and requests with one pending record per team/user. Tournament has a unique slug plus public filter indexes. TournamentRegistration uses partial unique indexes for team or participant identities while pending or approved. A transaction atomically reserves a place at submission and releases it after rejection or withdrawal. Approval rechecks active accounts and team size. Pending entries consume capacity. Pair applications require both users to have accounts, and Phase 7 does not yet add an independent partner-consent flow. Invitations do not send external messages. Private tournaments are excluded from public registrations. Fixture or bracket generation belongs to Phase 8.
 
 Image storage is disabled by default. LOCAL_MEDIA=true enables the backend/.local-media directory only for a development backend listening on loopback and using loopback MongoDB. Files must be image/png, at most 1 MiB and 2048 pixels per side. Responses return a resource URL rather than a filesystem path. Cloudinary is not installed or configured. Provisioning and server-side credentials require explicit approval. Existing Atlas credentials remain in backend/.env and are never needed by the frontend.
+
+## Phase 8: fixtures, scoring, standings, and real-time updates
+
+Phase 8 adds Group, Match (with a validated sport-specific score), Standing, MatchAudit, Notification, and Announcement models. Existing Tournament records gain a generation marker, a write revision, and an optional champion reference. The implementation uses the same HTTP server, database connection, bearer sessions, and REST envelope.
+
+### HTTP routes
+
+Paths below start at /api/v1. Tournament, match, and notification IDs are MongoDB ObjectIds. Public tournament reads permit guests. Private, draft, or suspended records require the owning organizer or an admin under the existing tournament visibility rules. Only the owning organizer may schedule, generate, score, or publish announcements. All mutation routes use the existing request rate limit.
+
+| Method and path | Contract |
+| --- | --- |
+| POST /tournaments/:tournamentId/fixtures/generate | JSON {}. Uses approved registrations in approval-record creation order with ID as the stable secondary sort. Close registration and resolve pending entries first. One generation per tournament. |
+| GET /tournaments/:tournamentId/fixtures | Paginated. Optional stage, group and status filters. Returns entry display labels separately from references. |
+| GET /matches/:matchId | Match, current validated score, winner reference and entry labels. |
+| PATCH /matches/:matchId/schedule | scheduledAt (UTC ISO timestamp), venue and reason on reschedule. Detects same-time venue or participant overlaps within the tournament. |
+| POST /matches/:matchId/actions | action is start, score, pause, resume, complete, or cancel. Score requires a sport-specific payload. Complete takes its payload or validates the saved score. Cancel requires reason. |
+| GET /matches/:matchId/audit | Paginated match history. Owning organizer or admin. |
+| GET /tournaments/:tournamentId/standings | Paginated with optional group. Includes sport, tie-break explanation and entry labels. |
+| GET /tournaments/:tournamentId/groups | Paginated group assignments. |
+| GET /tournaments/:tournamentId/bracket | Paginated knockout matches, entry labels, and optional champion reference. |
+| GET /notifications | Signed-in recipient only. Page, limit, and optional unread=true. |
+| PATCH /notifications/:notificationId/read | Signed-in recipient only. Body: read as a boolean. |
+| GET /tournaments/:tournamentId/announcements | Paginated and governed by tournament visibility. |
+| POST /tournaments/:tournamentId/announcements | Owning organizer publishes title and body for a published tournament. |
+
+Single elimination fills slots from a stable seed order and advances byes immediately. Round robin schedules each pair once with a rotating bye for odd rosters. Group-stage formats use two groups for 4–7 entrants or four groups for 8–64 entrants. The top two resolved seeds from each group fill predetermined knockout slots. A group tie that the available statistics cannot resolve leaves its disputed seed slots empty. A played knockout winner advances once and a final winner becomes the champion. Generation is capped at 64 participants, and a generated event freezes registration withdrawals. There is no bracket reset, completed-score correction or knockout forfeit endpoint in this phase. League/group cancellation records no result and contributes no points.
+
+### Score and ranking contracts
+
+Pairs in payloads always use match side order. Whole points and totals are required. Progress scores do not determine winners. Match completion stores the result, audit, qualifying slots, applicable standings, and notices in the same MongoDB transaction.
+
+| Sport | Score payload | Standings |
+| --- | --- | --- |
+| Cricket | innings array of side (0 or 1), runs, wickets, overs as a string such as 18.2. Configured legal-ball and wicket caps apply. A completed innings or successful chase is required. | Win 2, tie 1, loss 0. Runs and wickets for/against counts. No NRR or inferred tie-break. |
+| Football | goals pair, optional minute, and optional penalties pair for a tied knockout if enabled. | Win 3, draw 1, loss 0. Goal difference, then goals scored. |
+| Badminton | games array of point pairs. Win by 2 with a cap nine points above the game target. | Win 2, loss 0. Game difference, then games won. |
+| Basketball | quarters array of point pairs and optional overtime array. Each overtime follows a tie. | Win 2, loss 1. Scoring difference, then points scored. |
+| Volleyball | sets array of point pairs. Configured regular and deciding targets and a two-point margin apply. | Straight/non-deciding wins 3, deciding-set winners 2 and losers 1. Set difference, then sets won. |
+| Esports | maps array of name, rounds pair and finished boolean. Series length is configurable. | Win 3, loss 0. Map difference, then maps won. |
+
+### Socket.IO and notifications
+
+Connect to the same HTTP server at the default /socket.io path. Set handshake auth.token to a current bearer access token. Browsers must use the configured CLIENT_URL origin. Reconnect with a valid token, rejoin rooms, and refetch REST state because socket events are transient. Emit tournament:join or match:join with { id } and an acknowledgement callback. The corresponding :leave events remove subscriptions. Responses include ok and a code on failure. The server revalidates access before joins and delivery. Registration status is never broadcast to public rooms.
+
+Server events are match:score (current saved score and outcome), match:status, fixtures:updated, standings:updated, tournament:updated, tournament:announcement, and notification:new. Update messages reference tournament, match, or announcement IDs where applicable. Clients cannot write scores or results through sockets. Use REST for authorized changes. Notification records persist for organizers and relevant registered applicants or partner accounts. Socket delivery is single-process and best effort. No new service credentials, Cloudinary, email provider, external feeds, or hosted real-time service are required.
+
+The previous running process was left in place. A read-only Atlas ping returned ok: 1, but isolated tests did not write transactions or create Phase 8 indexes on that Atlas database. A controlled restart is needed to load these new routes and initialize their indexes. Integration tests use isolated HTTP and Socket.IO servers and mocked stores. No frontend integration or schema changes to frontend mocks were made.
