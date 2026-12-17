@@ -9,7 +9,7 @@ test('starts an HTTP server, reports database readiness and closes cleanly', asy
   const database = Object.assign(new EventEmitter(), { readyState: 1, close: async () => { database.closed = true } })
   const records = []
   const running = await startServer({ ...readConfig({}), port: 0 }, {
-    connect: async () => database, log: entry => records.push(entry),
+    connect: async () => database, routes: async () => undefined, log: entry => records.push(entry),
   })
   t.after(async () => { if (!database.closed) await running.close() })
   const base = 'http://127.0.0.1:' + running.server.address().port

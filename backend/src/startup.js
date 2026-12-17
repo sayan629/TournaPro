@@ -1,13 +1,21 @@
 import { once } from 'node:events'
 import { createApp } from './app.js'
-import { readConfig } from './config.js'
+import { readAuthConfig, readConfig } from './config.js'
 import { openDatabase } from './database.js'
+import { createAuth } from './auth.js'
+import { mongoAuthStore } from './auth-models.js'
 
-export async function startServer(config, { connect = openDatabase, log = entry => console.log(JSON.stringify(entry)) } = {}) {
+async function createRoutes(database, config) {
+  const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
+  return api => api.use('/auth', auth.router)
+}
+
+export async function startServer(config, { connect = openDatabase, routes = createRoutes, log = entry => console.log(JSON.stringify(entry)) } = {}) {
   const database = await connect(config.mongoUri)
   database.on('error', error => log({ event: 'database_error', type: error.name }))
   try {
-    const app = createApp({ config, databaseReady: () => database.readyState === 1, log })
+    const mountRoutes = await routes(database, config)
+    const app = createApp({ config, databaseReady: () => database.readyState === 1, mountRoutes, log })
     const server = app.listen(config.port, config.host)
     await once(server, 'listening')
     return {
@@ -28,7 +36,7 @@ export async function startServer(config, { connect = openDatabase, log = entry 
 
 export async function main() {
   try {
-    const config = readConfig()
+    const config = { ...readConfig(), auth: readAuthConfig() }
     const running = await startServer(config)
     console.log(JSON.stringify({ event: 'server_started', host: config.host, port: config.port }))
     let stopping = false

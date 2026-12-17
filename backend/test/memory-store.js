@@ -1,0 +1,26 @@
+import { randomBytes } from 'node:crypto'
+
+export function memoryAuthStore() {
+  const users = new Map()
+  const sessions = new Map()
+  return {
+    users,
+    async createUser(fields) {
+      if ([...users.values()].some(user => user.email === fields.email)) throw Object.assign(new Error('Duplicate'), { code: 11000 })
+      const user = { _id: randomBytes(12).toString('hex'), role: 'player', status: 'active',
+        avatarUrl: null, emailVerified: false, sessionVersion: 0, ...fields }
+      users.set(user._id, user)
+      return user
+    },
+    async findByEmail(email) { return [...users.values()].find(user => user.email === email) },
+    async findUser(id) { return users.get(id) },
+    async createSession(id, userId, expiresAt) { sessions.set(id, { userId, expiresAt }) },
+    async hasSession(id, userId, now) {
+      const session = sessions.get(id)
+      return session?.userId === userId && session.expiresAt > now
+    },
+    async deleteSession(id, userId) {
+      if (sessions.get(id)?.userId === userId) sessions.delete(id)
+    },
+  }
+}
