@@ -68,7 +68,7 @@ export function Fixtures({ events, fixtures, user, saveFixture }) {
   const update = key => value => setFilters(current => ({ ...current, [key]: value }))
   const options = key => [...new Set(source.map(item => item[key]).filter(Boolean))].sort().map(value => [value, value])
   return <div className="public-wrap public-section competition-page">
-    <div className="management-heading"><div><h1>Fixture management</h1><p>Browse matches and their venue-local start times.</p></div>
+    <div className="management-heading"><div><h1>Fixture management</h1><p>Browse matches and their venue-local start times. <Link to="/matches">Match centre</Link></p></div>
       {manageable.length > 0 && <Button onClick={() => setEditor(true)}>Schedule match</Button>}
     </div>
     {notice && <Feedback>{notice}</Feedback>}

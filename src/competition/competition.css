@@ -11,3 +11,20 @@
   .competition-page .competition-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .fixture-calendar { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
+.sport-score { border-top: 2px solid var(--sport-color,var(--border)); display: grid; gap: 16px; }
+.sport-score h2, .sport-score h3 { margin: 0; }
+.sport-score .badge { background: var(--raised); color: var(--sport-color); }
+.score-tiles, .cricket-innings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.score-tiles > div, .cricket-innings > section { background: var(--recessed); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-wrap: anywhere; }
+.score-tiles strong, .cricket-innings strong { display: block; color: var(--sport-color); font: 700 clamp(23px,5vw,42px) var(--font-display); font-variant-numeric: tabular-nums; }
+.cricket-innings span, .score-set-strip span { color: var(--muted); font-size: 12px; }
+.football-score, .basketball-score, .volleyball-score, .esports-score { display: grid; gap: 12px; }
+.football-score .score-tiles { text-align: center; }
+.score-clock { justify-self: center; background: var(--raised); padding: 6px 12px; border-radius: 6px; }
+.score-set-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+.score-set-strip li { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--recessed); }
+.score-set-strip strong { display: block; }
+.score-outcome { color: var(--color-focus) !important; }
+.score-editor fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.score-editor legend { padding: 0 6px; color: var(--muted); font-weight: 700; }
+@media (max-width: 420px) { .score-tiles > div, .cricket-innings > section { padding: 10px; } }

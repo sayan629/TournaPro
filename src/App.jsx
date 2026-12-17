@@ -18,6 +18,7 @@ import { tournaments } from './discovery/tournaments'
 import { MyRegistrations, RegisterTournament, RegistrationReview } from './management/Registrations'
 import { demoRegistrations } from './management/registrationData'
 import { Fixtures, MatchDetails } from './competition/Fixtures'
+import { MatchCentre, ScorePanel } from './competition/MatchCentre'
 import { canManageFixture, demoFixtures } from './competition/fixtureData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
@@ -85,7 +86,9 @@ export default function App() {
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
           <Route path="/fixtures" element={<Fixtures events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
-          <Route path="/matches/:id" element={<MatchDetails events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture} />} />
+          <Route path="/matches" element={<MatchCentre events={competitionEvents} fixtures={fixtures} />} />
+          <Route path="/matches/:id" element={<MatchDetails events={competitionEvents} fixtures={fixtures} user={user} saveFixture={saveFixture}
+            renderScore={(fixture, event, writable) => <ScorePanel key={fixture.id} fixture={fixture} event={event} writable={writable} save={saveFixture} />} />} />
           <Route path="/tournaments" element={<Discovery tournaments={publicEvents} />} />
           <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} user={user} />} />
         </Route>
