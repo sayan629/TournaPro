@@ -16,6 +16,7 @@ import { createMediaRoutes } from './competition/media.js'
 import { createLocalMedia } from './competition/media-store.js'
 import { matchModels } from './matches/models.js'
 import { createFixtureRoutes } from './matches/fixtures.js'
+import { createMatchRoutes } from './matches/match-routes.js'
 
 async function createRoutes(database, config) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
@@ -30,6 +31,7 @@ async function createRoutes(database, config) {
     api.use('/auth', auth.router)
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
+    api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate }))
     api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate }))
     api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
