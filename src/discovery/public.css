@@ -1,0 +1,45 @@
+.public-site { min-height: 100dvh; }
+.public-site > main { max-width: none; padding: 0; }
+.public-wrap { max-width: 1280px; width: 100%; margin-inline: auto; padding-inline: 24px; }
+.public-header { height: auto; padding: 0; background: var(--color-background); }
+.public-header > div, .public-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.public-header > div { min-height: 65px; }
+.public-header nav { display: flex; flex-wrap: wrap; }
+.public-header nav a:not(.button) { color: var(--muted); }
+.public-header nav a.active:not(.button) { color: var(--color-focus); background: var(--raised); }
+.public-hero { background: var(--recessed); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 32px; padding-block: 64px; animation: account-enter 240ms ease-out; }
+.public-site .hero-grid h1 { font-size: clamp(32px, 4.4vw, 56px); font-weight: 700; text-wrap: balance; }
+.hero-grid p { max-width: 460px; margin-block: 16px 24px; }
+.hero-grid .public-actions { justify-content: flex-start; }
+.hero-media { overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--color-surface); }
+.hero-media img { width: 100%; aspect-ratio: 1.5; object-fit: cover; }
+.hero-score { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 16px; font-size: 12px; }
+.hero-score strong { color: var(--color-focus); font-variant-numeric: tabular-nums; }
+.public-section { padding-block: 32px; border-bottom: 1px solid var(--border); }
+.public-section h2 { font-size: 28px; margin-bottom: 16px; }
+.public-section-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.sport-grid, .tournament-grid { display: grid; gap: 16px; }
+.sport-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sport-grid a { background: var(--color-surface); border: 1px solid var(--border); border-left: 3px solid var(--sport); border-radius: 8px; padding: 14px 12px; overflow-wrap: anywhere; }
+.public-site .sport-grid a { color: var(--color-text); }
+.tournament-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.account-theme .tournament-card { overflow: hidden; padding: 0; min-width: 0; }
+.tournament-card img { width: 100%; height: 160px; object-fit: cover; }
+.tournament-card > div { padding: 16px; }
+.tournament-card h3 { font: 700 18px var(--font-display); margin: 6px 0 12px; }
+.tournament-card a { display: inline-flex; align-items: center; min-height: 44px; }
+.public-site > footer { padding-block: 24px; flex-wrap: wrap; font-size: 12px; }
+@media (max-width: 900px) {
+  .sport-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero-grid { padding-block: 40px; gap: 24px; }
+}
+@media (max-width: 700px) {
+  .public-wrap { padding-inline: 16px; }
+  .public-header > div { gap: 4px 12px; padding-block: 6px; }
+  .public-header nav { order: 3; width: 100%; }
+  .public-header .button { width: auto; }
+  .hero-grid, .tournament-grid { grid-template-columns: 1fr; }
+  .hero-media img { aspect-ratio: 2; }
+}
+@media (max-width: 360px) { .sport-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
