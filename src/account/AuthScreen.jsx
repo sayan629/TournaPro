@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
 
 import { roles } from './roles'
@@ -13,6 +13,7 @@ const copy = {
 
 export function AuthScreen({ mode, onSignIn, onRequestReset }) {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [errors, setErrors] = useState({})
   const [visible, setVisible] = useState(false)
   const [sent, setSent] = useState(false)
@@ -50,7 +51,9 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
     }
     const email = value('email')
     onSignIn({ email, name: value('name') || email.split('@')[0], role })
-    navigate('/dashboard')
+    const slug = state?.registrationSlug
+    navigate(typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug) ?
+      '/tournaments/' + slug + '/register' : '/dashboard')
   }
 
   function field(name, label, props = {}) {
@@ -110,12 +113,11 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
               <Button type="submit">{action}</Button>
             </form>
           )}
-          <p className="auth-footer">{login ? <>New to TournaPro? <Link to="/register">Create an account</Link></>
-            : registration ? <>Already have an account? <Link to="/login">Sign in</Link></>
+          <p className="auth-footer">{login ? <>New to TournaPro? <Link to="/register" state={state}>Create an account</Link></>
+            : registration ? <>Already have an account? <Link to="/login" state={state}>Sign in</Link></>
               : <Link to="/login">← Back to sign in</Link>}</p>
         </Card>
       </main>
     </div>
   )
 }
-

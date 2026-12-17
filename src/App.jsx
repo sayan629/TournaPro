@@ -15,6 +15,8 @@ import { demoTeams } from './management/teamData'
 import { managedSeed } from './management/tournamentData'
 import { ManagedTournament, TournamentManagement, TournamentWizard } from './management/TournamentManagement'
 import { tournaments } from './discovery/tournaments'
+import { MyRegistrations, RegisterTournament, RegistrationReview } from './management/Registrations'
+import { demoRegistrations } from './management/registrationData'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -30,9 +32,12 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [teams, setTeams] = useState(demoTeams)
   const [events, setEvents] = useState(managedSeed)
+  const [registrations, setRegistrations] = useState(demoRegistrations)
   const publicEvents = [
     ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
-    ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft'),
+    ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft').map(event => ({
+      ...event, participants: [...(event.participants || []), ...registrations.filter(item => item.slug === event.slug && item.status === 'Approved').map(item => item.title)],
+    })),
   ]
   const [resetRequested, setResetRequested] = useState(false)
   const [notice, setNotice] = useState('')
@@ -52,6 +57,11 @@ export default function App() {
       current.map(item => item.slug === event.slug ? event : item) : [...current, event])
   }
 
+  function saveRegistration(registration) {
+    setRegistrations(current => current.some(item => item.id === registration.id) ?
+      current.map(item => item.id === registration.id ? registration : item) : [...current, registration])
+  }
+
   function signOut() {
     setUser(null)
     setNotice('')
@@ -64,7 +74,7 @@ export default function App() {
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
           <Route path="/tournaments" element={<Discovery tournaments={publicEvents} />} />
-          <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} />} />
+          <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} user={user} />} />
         </Route>
         <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={setUser} />} />
         <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={setUser} />} />
@@ -74,6 +84,9 @@ export default function App() {
           : <Navigate to="/forgot-password" replace />} />
         <Route element={user ? <AccountLayout user={user} signOut={signOut} /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={user && <PlayerDashboard user={user} />} />
+          <Route path="/registrations" element={user && <MyRegistrations user={user} events={events} registrations={registrations} saveRegistration={saveRegistration} />} />
+          <Route path="/tournaments/:slug/register" element={user && <RegisterTournament user={user} events={events} teams={teams} registrations={registrations} saveRegistration={saveRegistration} />} />
+          <Route path="/organizer/tournaments/:slug/registrations" element={user?.role === 'organizer' ? <RegistrationReview user={user} events={events} registrations={registrations} saveRegistration={saveRegistration} /> : <Navigate to="/dashboard" replace />} />
           <Route path="/teams" element={user && <MyTeams user={user} teams={teams} saveTeam={saveTeam} />} />
           <Route path="/teams/new" element={user && <TeamForm user={user} teams={teams} saveTeam={saveTeam} />} />
           <Route path="/teams/:id" element={user && <TeamDetails user={user} teams={teams} saveTeam={saveTeam} />} />

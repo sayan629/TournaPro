@@ -20,3 +20,8 @@
 .management-metrics strong { font: 700 28px var(--font-display); color: var(--color-focus); }
 .management-table th, .management-table td { font-size: 13px; border-color: var(--border); }
 @media (max-width: 700px) { .wizard-steps { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.registration-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.registration-grid h2 { margin: 0; }
+.registration-grid .management-row + p { margin-top: 8px; }
+.registration-grid th, .registration-grid td { border-color: var(--border); }
+@media (max-width: 700px) { .registration-grid { grid-template-columns: 1fr; } }

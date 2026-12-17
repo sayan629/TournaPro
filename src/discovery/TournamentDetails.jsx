@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, Feedback, Table } from '../components'
 import { displayDate } from './tournaments'
+import { registrationIssue } from '../management/registrationData'
 
 const sections = ['Standings', 'Fixtures & results', 'Participants', 'Rules & announcements']
 
@@ -23,7 +24,7 @@ function DetailPanel({ event, section }) {
     <div><h3>Announcements</h3><p>{event.announcement || 'No announcements yet.'}</p></div></div>
 }
 
-function TournamentView({ event }) {
+function TournamentView({ event, user }) {
   const [section, setSection] = useState(event.standings || (!event.fixtures && !event.results) ? 0 : 1)
   const [share, setShare] = useState('')
   async function copyLink() {
@@ -49,7 +50,11 @@ function TournamentView({ event }) {
               <div><dt>Dates</dt><dd>{displayDate(event.start)}{event.end && ' – ' + displayDate(event.end)}</dd></div>
               {event.closes && <div><dt>Registration</dt><dd>{(event.participants?.length || 0)} of {event.capacity} demo places filled · Closes {displayDate(event.closes)}</dd></div>}
             </dl>
-            <Button secondary onClick={copyLink}>Copy tournament link</Button>
+            <div className="account-actions">
+              {!registrationIssue(event) && <Link className="button" to={user ? '/tournaments/' + event.slug + '/register' : '/login'}
+                state={{ registrationSlug: event.slug }}>{user ? 'Register ' + event.entryType.toLowerCase() : 'Sign in to register'}</Link>}
+              <Button secondary onClick={copyLink}>Copy tournament link</Button>
+            </div>
             {share && <Feedback>{share}</Feedback>}
           </div>
           {event.image && <img className="detail-banner" src={event.image} alt="" />}
@@ -69,9 +74,9 @@ function TournamentView({ event }) {
   )
 }
 
-export function TournamentDetails({ tournaments }) {
+export function TournamentDetails({ tournaments, user }) {
   const { slug } = useParams()
   const event = tournaments.find(item => item.slug === slug)
-  if (event) return <TournamentView key={event.slug} event={event} />
+  if (event) return <TournamentView key={event.slug} event={event} user={user} />
   return <div className="public-wrap public-section"><h1>Tournament not found</h1><p>Check the address or browse the tournament catalog.</p><Link to="/tournaments">Explore tournaments</Link></div>
 }
