@@ -12,6 +12,9 @@ import { TournamentDetails } from './discovery/TournamentDetails'
 import { PlayerDashboard } from './discovery/PlayerDashboard'
 import { MyTeams, TeamDetails, TeamForm } from './management/Teams'
 import { demoTeams } from './management/teamData'
+import { managedSeed } from './management/tournamentData'
+import { ManagedTournament, TournamentManagement, TournamentWizard } from './management/TournamentManagement'
+import { tournaments } from './discovery/tournaments'
 const areas = [['/workspace', 'Workspace', '◫'], ['/tournaments', 'Tournaments', '⚑'], ['/teams', 'Teams', '♧'], ['/fixtures', 'Fixtures', '▦'], ['/standings', 'Standings', '≡'], ['/notifications', 'Notifications', '◉'], ['/organizer', 'Organizer', '◇'], ['/admin', 'Administration', '⊞'], ['/profile', 'Profile & settings', '○']]
 function Foundation() {
  const [open,setOpen] = useState(false)
@@ -26,6 +29,11 @@ function FoundationShell({ user }){ const [menu,setMenu]=useState(false); return
 export default function App() {
   const [user, setUser] = useState(null)
   const [teams, setTeams] = useState(demoTeams)
+  const [events, setEvents] = useState(managedSeed)
+  const publicEvents = [
+    ...tournaments.filter(item => !events.some(event => event.slug === item.slug)),
+    ...events.filter(event => event.visibility === 'Public' && event.status !== 'Draft'),
+  ]
   const [resetRequested, setResetRequested] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -39,6 +47,11 @@ export default function App() {
       current.map(item => item.id === team.id ? team : item) : [...current, team])
   }
 
+  function saveEvent(event) {
+    setEvents(current => current.some(item => item.slug === event.slug) ?
+      current.map(item => item.slug === event.slug ? event : item) : [...current, event])
+  }
+
   function signOut() {
     setUser(null)
     setNotice('')
@@ -50,8 +63,8 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout user={user} />}>
           <Route index element={<Landing user={user} />} />
-          <Route path="/tournaments" element={<Discovery />} />
-          <Route path="/tournaments/:slug" element={<TournamentDetails />} />
+          <Route path="/tournaments" element={<Discovery tournaments={publicEvents} />} />
+          <Route path="/tournaments/:slug" element={<TournamentDetails tournaments={publicEvents} />} />
         </Route>
         <Route path="/login" element={<AuthScreen key="login" mode="login" onSignIn={setUser} />} />
         <Route path="/register" element={<AuthScreen key="register" mode="register" onSignIn={setUser} />} />
@@ -68,7 +81,10 @@ export default function App() {
           <Route path="/profile" element={user && <Profile user={user} />} />
           <Route path="/profile/edit" element={user && <EditProfile user={user} update={update} />} />
           <Route path="/settings" element={user && <Settings user={user} update={update} />} />
-          <Route path="/organizer" element={user?.role === 'organizer' ? <Dashboard user={user} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/organizer" element={user?.role === 'organizer' ? <TournamentManagement user={user} events={events} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/organizer/tournaments/new" element={user?.role === 'organizer' ? <TournamentWizard user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/organizer/tournaments/:slug/edit" element={user?.role === 'organizer' ? <TournamentWizard user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/organizer/tournaments/:slug" element={user?.role === 'organizer' ? <ManagedTournament user={user} events={events} saveEvent={saveEvent} /> : <Navigate to="/dashboard" replace />} />
           <Route path="/admin" element={user?.role === 'admin' ? <Dashboard user={user} /> : <Navigate to="/dashboard" replace />} />
         </Route>
         <Route path="*" element={<FoundationShell user={user} />} />

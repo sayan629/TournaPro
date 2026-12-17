@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, Feedback, Table } from '../components'
-import { displayDate, tournaments } from './tournaments'
+import { displayDate } from './tournaments'
 
 const sections = ['Standings', 'Fixtures & results', 'Participants', 'Rules & announcements']
 
@@ -47,7 +47,7 @@ function TournamentView({ event }) {
               <div><dt>Organizer</dt><dd>{event.organizer}</dd></div>
               <div><dt>Venue</dt><dd>{event.venue} · {event.location}</dd></div>
               <div><dt>Dates</dt><dd>{displayDate(event.start)}{event.end && ' – ' + displayDate(event.end)}</dd></div>
-              {event.closes && <div><dt>Registration</dt><dd>{event.participants.length} of {event.capacity} demo places filled · Closes {displayDate(event.closes)}</dd></div>}
+              {event.closes && <div><dt>Registration</dt><dd>{(event.participants?.length || 0)} of {event.capacity} demo places filled · Closes {displayDate(event.closes)}</dd></div>}
             </dl>
             <Button secondary onClick={copyLink}>Copy tournament link</Button>
             {share && <Feedback>{share}</Feedback>}
@@ -69,7 +69,7 @@ function TournamentView({ event }) {
   )
 }
 
-export function TournamentDetails() {
+export function TournamentDetails({ tournaments }) {
   const { slug } = useParams()
   const event = tournaments.find(item => item.slug === slug)
   if (event) return <TournamentView key={event.slug} event={event} />

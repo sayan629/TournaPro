@@ -1,12 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
 import { Button, Card, EmptyState, Input } from '../components'
 import { TournamentCard } from './TournamentCard'
-import { sports, tournaments } from './tournaments'
+import { sports } from './tournaments'
 
 const pageSize = 6
-const statuses = [...new Set(tournaments.map(event => event.status))].sort()
 const futureStatuses = new Set(['Registration open', 'Upcoming'])
-const locations = [...new Set(tournaments.map(event => event.location))].sort()
 
 function FilterSelect({ label, value, onChange, options }) {
   return (
@@ -18,7 +16,9 @@ function FilterSelect({ label, value, onChange, options }) {
   )
 }
 
-export function Discovery() {
+export function Discovery({ tournaments }) {
+  const statuses = [...new Set(tournaments.map(event => event.status))].sort()
+  const locations = [...new Set(tournaments.map(event => event.location))].sort()
   const [params, setParams] = useSearchParams()
   const read = key => params.get(key) || ''
   const query = read('q')
