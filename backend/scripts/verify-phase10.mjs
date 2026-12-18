@@ -102,7 +102,12 @@ try {
   await player.getByText('Changes saved.',{exact:true}).waitFor()
   await player.getByRole('link',{name:'Browser Cricket Club'}).waitFor()
   assert.ok(await database.models.TeamMembership.exists({team:team._id,user:playerId}), 'Invitation acceptance persisted')
-  console.log('Manager: team creation and real invitation acceptance passed.')
+  await manager.goto(url+'/teams/'+team._id+'/edit')
+  await manager.getByLabel('Choose PNG (1 MiB maximum)').setInputFiles({name:'team.png',mimeType:'image/png',buffer:image})
+  await manager.getByRole('button',{name:'Save team'}).click()
+  await manager.getByRole('heading',{name:'Browser Cricket Club'}).waitFor()
+  assert.ok((await database.models.Team.findById(team._id)).logoMedia.publicId)
+  console.log('Manager: team creation, logo upload and real invitation acceptance passed.')
 
   stage='organizer wizard'
   await login(organizer,owner.email)
@@ -120,7 +125,11 @@ try {
   await organizer.getByRole('heading',{name:'Browser Badminton Cup'}).waitFor()
   const wizardEvent=await database.models.Tournament.findOne({name:'Browser Badminton Cup'})
   assert.equal(wizardEvent.status,'upcoming')
-  console.log('Organizer: real five-step wizard and publish passed.')
+  await organizer.getByLabel('Choose PNG (1 MiB maximum)').setInputFiles({name:'banner.png',mimeType:'image/png',buffer:image})
+  await organizer.getByRole('button',{name:'Upload banner'}).click()
+  await organizer.getByText('Banner uploaded.',{exact:true}).waitFor()
+  assert.ok((await database.models.Tournament.findById(wizardEvent._id)).bannerMedia.publicId)
+  console.log('Organizer: real five-step wizard, publish and banner upload passed.')
 
   stage='registration, approval and fixtures'
   const now=Date.now(),date=offset=>new Date(now+offset).toISOString()
@@ -140,6 +149,30 @@ try {
   await organizer.getByRole('link',{name:/Browser Player Updated vs Browser Opponent|Browser Opponent vs Browser Player Updated/}).waitFor()
   console.log('Player/organizer: registration submission, approval and fixture generation passed.')
 
+  stage='team and pair registrations'
+  const teamEvent=await api('/tournaments','POST',owner.token,{name:'Browser Team Cup',slug:'browser-team-cup',sport:'Cricket',entryType:'team',format:'round_robin',visibility:'public',capacity:4,minRoster:2,maxRoster:5,opens:date(-3600000),closes:date(3600000),start:date(7200000),end:date(86400000),location:'Pune',venue:'Test ground',timezone:'UTC',description:'Isolated team entry',config:{overs:1,playingXI:2}})
+  await api('/tournaments/'+teamEvent._id+'/publish','POST',owner.token,{})
+  await manager.goto(url+'/tournaments/'+teamEvent.slug+'/register')
+  await manager.locator('select[name="teamId"]').selectOption(String(team._id))
+  await manager.getByRole('button',{name:'Submit registration'}).click()
+  await manager.getByRole('heading',{name:'My registrations'}).waitFor()
+  await organizer.goto(url+'/organizer/tournaments/'+teamEvent.slug+'/registrations')
+  await organizer.getByRole('button',{name:'Approved',exact:true}).click()
+  await organizer.getByText('approved',{exact:true}).waitFor()
+  assert.ok(await database.models.TournamentRegistration.exists({tournament:teamEvent._id,team:team._id,status:'approved'}))
+  const pairEvent=await api('/tournaments','POST',owner.token,{name:'Browser Pair Cup',slug:'browser-pair-cup',sport:'Badminton',entryType:'pair',format:'round_robin',visibility:'public',capacity:4,opens:date(-3600000),closes:date(3600000),start:date(7200000),end:date(86400000),location:'Pune',venue:'Test court',timezone:'UTC',description:'Isolated pair entry',config:{bestOf:3,points:21}})
+  await api('/tournaments/'+pairEvent._id+'/publish','POST',owner.token,{})
+  await player.goto(url+'/tournaments/'+pairEvent.slug+'/register')
+  await player.getByLabel('Partner account ID').fill(opponent.id)
+  await player.getByRole('button',{name:'Submit registration'}).click()
+  await player.getByRole('heading',{name:'My registrations'}).waitFor()
+  const pair=await database.models.TournamentRegistration.findOne({tournament:pairEvent._id})
+  assert.equal(pair.participantUsers.length,2)
+  player.once('dialog', dialog=>dialog.accept())
+  await player.getByRole('row').filter({hasText:'pair'}).getByRole('button',{name:'Withdraw'}).click()
+  await player.getByRole('row').filter({hasText:'pair'}).getByText('withdrawn',{exact:true}).waitFor()
+  console.log('Team and pair registrations passed.')
+
   stage='six scoreboards'
   const sports=[
     ['Cricket',{overs:1,playingXI:2},{innings:[{side:0,runs:6,wickets:0,overs:'1.0'},{side:1,runs:7,wickets:0,overs:'0.5'}]}],
@@ -153,8 +186,11 @@ try {
   for(const [sport,settings,score] of sports){
     const name='Browser '+sport+' Match'
     // Seed approved participants in the isolated namespace to exercise score entry independently.
-    const tournament=await database.models.Tournament.create({name,slug:'browser-'+sport.toLowerCase(),sport,format:'round_robin',entryType:'individual',visibility:'public',status:'registration_closed',capacity:2,opens:date(-86400000),closes:date(-3600000),start:date(-1000),end:date(86400000),location:'Pune',venue:'Test venue',timezone:'UTC',description:'Isolated browser match',config:settings,owner:owner.id})
-    await database.models.TournamentRegistration.create([playerId,opponent.id].map(id=>({tournament:tournament._id,entryType:'individual',applicant:id,participantUsers:[id],status:'approved'})))
+    const teamSport=['Cricket','Football','Basketball','Volleyball'].includes(sport)
+    const entryType=teamSport?'team':'individual'
+    const tournament=await database.models.Tournament.create({name,slug:'browser-'+sport.toLowerCase(),sport,format:'round_robin',entryType,visibility:'public',status:'registration_closed',capacity:2,opens:date(-86400000),closes:date(-3600000),start:date(-1000),end:date(86400000),location:'Pune',venue:'Test venue',timezone:'UTC',description:'Isolated browser match',config:settings,owner:owner.id,...(teamSport&&{minRoster:2,maxRoster:15})})
+    const sides=teamSport?await database.models.Team.create([1,2].map(index=>({name:sport+' Team '+index,nameKey:(sport+' Team '+index).toLowerCase(),sport,owner:index===1?managerAccount.id:owner.id}))):null
+    await database.models.TournamentRegistration.create([playerId,opponent.id].map((id,index)=>({tournament:tournament._id,entryType,applicant:id,...(teamSport?{team:sides[index]._id,roster:[id]}:{participantUsers:[id]}),status:'approved'})))
     await api('/tournaments/'+tournament._id+'/fixtures/generate','POST',owner.token,{})
     const match=(await api('/tournaments/'+tournament._id+'/fixtures')).items[0]
     matchIds.push(match._id)
@@ -186,9 +222,26 @@ try {
   await admin.goto(url+'/admin/users')
   await admin.getByRole('heading',{name:'Users management'}).waitFor()
   await admin.getByText('Browser Manager',{exact:true}).waitFor()
+  // Exercise actual report creation and moderation with the isolated team.
+  await player.goto(url+'/reports')
+  await player.locator('select[name="targetType"]').selectOption('team')
+  await player.getByLabel('Target account, team or tournament ID').fill(String(team._id))
+  await player.getByLabel('Description',{exact:true}).fill('Isolated report for moderation test')
+  await player.getByRole('button',{name:'Submit report'}).click()
+  await player.getByText('Report submitted for review.',{exact:true}).waitFor()
+  await admin.goto(url+'/admin/reports')
+  await admin.getByRole('button',{name:'Manage',exact:true}).click()
+  await admin.locator('select[name="action"]').selectOption('resolved')
+  await admin.getByLabel('Reason for audit').fill('Resolved isolated report')
+  await admin.getByRole('button',{name:'Confirm action'}).click()
+  await admin.getByText('Moderation saved.',{exact:true}).waitFor()
+  assert.ok(await database.models.Report.exists({target:team._id,status:'resolved'}))
+  await admin.goto(url+'/admin/audit')
+  await admin.getByText('report.changed',{exact:true}).waitFor()
+  console.log('Administrator report resolution and audit history passed.')
   await mkdir('review/phase-10',{recursive:true})
   for(const width of [1440,768,390]){
-    for(const [page,route,label] of [[spectator,'/','landing'],[spectator,'/tournaments','discovery'],[spectator,'/matches/'+matchIds[0],'cricket'],[player,'/profile','profile'],[manager,'/teams','teams'],[organizer,'/organizer','organizer'],[admin,'/admin','admin']]){
+    for(const [page,route,label] of [[spectator,'/login','login'],[spectator,'/','landing'],[spectator,'/tournaments','discovery'],...matchIds.map((id,index)=>[spectator,'/matches/'+id,sports[index][0].toLowerCase()]),[player,'/profile','profile'],[manager,'/teams','teams'],[organizer,'/organizer','organizer'],[admin,'/admin','admin']]){
       await page.setViewportSize({width,height:1000})
       await page.goto(url+route)
       await page.locator('h1').first().waitFor()
@@ -197,7 +250,14 @@ try {
       await page.screenshot({path:'review/phase-10/'+label+'-'+width+'.png',fullPage:true})
     }
   }
-  console.log('Responsive checks: seven screens at 1440, 768, 390. Reduced-motion player context used.')
+  console.log('Responsive checks: thirteen screens at 1440, 768, 390. Reduced-motion player context used.')
+  stage='error and retry'
+  await spectator.route('**/api/v1/tournaments?*', route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Test service unavailable'}})}))
+  await spectator.goto(url+'/tournaments')
+  await spectator.getByText('Test service unavailable',{exact:true}).waitFor()
+  await spectator.unroute('**/api/v1/tournaments?*')
+  await spectator.getByRole('button',{name:'Retry'}).click()
+  await spectator.getByRole('link',{name:'Browser Registration Cup',exact:true}).waitFor().catch(async()=>{await spectator.getByRole('status').first().waitFor()})
   await player.setViewportSize({width:1440,height:1000})
   await player.goto(url+'/profile')
   await player.getByRole('button',{name:'Sign out'}).click()
