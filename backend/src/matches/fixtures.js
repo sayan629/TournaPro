@@ -77,6 +77,15 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
     respond(res, { ...result, entries: await entryLabels(models, tournament, entries) })
   })
 
+  router.get('/tournaments/:tournamentId/participant-labels', optionalAuth(authenticate), async (req, res) => {
+    const tournament = id(req.params.tournamentId)
+    await visibleEvent(models, tournament, req.auth?.user)
+    const params = paging(req.query)
+    const result = await list(TournamentRegistration, { tournament, status: 'approved' }, params, undefined, '_id')
+    respond(res, { page: result.page, limit: result.limit, total: result.total,
+      items: await entryLabels(models, tournament, result.items.map(item => item._id)) })
+  })
+
   router.get('/matches/:matchId', optionalAuth(authenticate), async (req, res) => {
     const match = await Match.findById(id(req.params.matchId)).select('-__v').lean()
     if (!match) missing('Match')

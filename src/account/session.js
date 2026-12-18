@@ -22,7 +22,10 @@ export function useSession() {
       setUser(accountView(user))
       setError('')
     }).catch(error => {
-      if (!controller.signal.aborted) setError(error.message)
+      if (!controller.signal.aborted) {
+        if (error.status === 403) { sessionStorage.removeItem(sessionKey); setToken(null); setUser(null) }
+        setError(error.message)
+      }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [token])
@@ -38,6 +41,7 @@ export function useSession() {
 
   async function signOut() {
     try { if (token) await request('/auth/logout', { method: 'POST', token }) }
+    catch (error) { setError('Local session ended. Server logout failed: ' + error.message) }
     finally {
       sessionStorage.removeItem(sessionKey)
       setToken(null)

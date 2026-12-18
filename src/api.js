@@ -22,7 +22,7 @@ export async function apiRequest(path, { body, token, ...options } = {}) {
   })
   const data = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
-    if (response.status === 401 && token && sessionStorage.getItem(sessionKey) === token) {
+    if ((response.status === 401 || data?.error?.code === 'INACTIVE_ACCOUNT') && token && sessionStorage.getItem(sessionKey) === token) {
       sessionStorage.removeItem(sessionKey)
       window.dispatchEvent(new Event('tournapro:expired'))
     }
