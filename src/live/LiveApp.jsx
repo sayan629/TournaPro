@@ -1,0 +1,36 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AccountLayout, Profile } from '../account/AccountPages'
+import { AuthScreen } from '../account/AuthScreen'
+import { useSession } from '../account/session'
+import { PublicLayout } from '../discovery/PublicLayout'
+import { Landing } from '../discovery/Landing'
+import { Card, Feedback, Loader } from '../components'
+import { request } from '../api'
+
+function Pending() {
+  return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
+}
+
+export default function LiveApp() {
+  const session = useSession()
+  const { user, loading, error, signIn, signOut } = session
+  if (loading) return <div className="account-theme auth-screen"><Loader /></div>
+  return <BrowserRouter>
+    <Routes>
+      <Route element={<PublicLayout user={user} live />}>
+        <Route index element={<Landing user={user} visibleEvents={[]} live />} />
+        <Route path="/tournaments/*" element={<Pending />} />
+        <Route path="/matches/*" element={<Pending />} />
+      </Route>
+      <Route path="/login" element={<AuthScreen key="login" live mode="login" onSignIn={signIn} sessionError={error} />} />
+      <Route path="/register" element={<AuthScreen key="register" live mode="register" onSignIn={signIn} />} />
+      <Route path="/forgot-password" element={<AuthScreen key="forgot" live mode="forgot" onRequestReset={email => request('/auth/forgot-password', { method: 'POST', body: { email } })} />} />
+      <Route path="/reset-password" element={<AuthScreen key="reset" live mode="reset" onReset={(token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password } })} />} />
+      <Route element={user ? <AccountLayout user={user} signOut={signOut} live /> : <Navigate to="/login" replace />}>
+        <Route path="/profile" element={user && <Profile user={user} />} />
+        <Route path="*" element={<Pending />} />
+      </Route>
+    </Routes>
+    {error && user && <Feedback error>{error}</Feedback>}
+  </BrowserRouter>
+}

@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { request, sessionKey } from '../api'
+
+export function accountView(user) {
+  return { ...user, name: user.fullName, role: user.role === 'team_manager' ? 'manager' : user.role, avatar: user.avatarUrl }
+}
+
+export function useSession() {
+  const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey))
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(Boolean(token))
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const expired = () => { setToken(null); setUser(null); setLoading(false); setError('Your session expired. Please sign in again.') }
+    window.addEventListener('tournapro:expired', expired)
+    return () => window.removeEventListener('tournapro:expired', expired)
+  }, [])
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+    request('/auth/me', { token, signal: controller.signal }).then(({ user }) => {
+      setUser(accountView(user))
+      setError('')
+    }).catch(error => {
+      if (!controller.signal.aborted) setError(error.message)
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [token])
+
+  async function signIn({ email, password, name }, registration) {
+    if (registration) await request('/auth/register', { method: 'POST', body: { email, password, fullName: name } })
+    const result = await request('/auth/login', { method: 'POST', body: { email, password } })
+    sessionStorage.setItem(sessionKey, result.accessToken)
+    setUser(accountView(result.user))
+    setToken(result.accessToken)
+    setError('')
+  }
+
+  async function signOut() {
+    try { if (token) await request('/auth/logout', { method: 'POST', token }) }
+    finally {
+      sessionStorage.removeItem(sessionKey)
+      setToken(null)
+      setUser(null)
+    }
+  }
+  return { token, user, loading, error, signIn, signOut, setUser }
+}

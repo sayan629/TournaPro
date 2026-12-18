@@ -3,7 +3,7 @@ import stadium from './images/image_1.webp'
 import { TournamentCard } from './TournamentCard'
 import { sports, tournaments } from './tournaments'
 
-export function Landing({ user, visibleEvents }) {
+export function Landing({ user, visibleEvents, live }) {
   return (
     <>
       <section className="public-hero">
@@ -18,7 +18,7 @@ export function Landing({ user, visibleEvents }) {
           </div>
           <div className="hero-media">
             <img src={stadium} alt="Floodlit multi-sport stadium at night" />
-            <div className="hero-score"><span>Demo score · Northern Knights vs Coastal Titans</span><strong>184/4 (18.2 ov)</strong></div>
+            {!live && <div className="hero-score"><span>Demo score · Northern Knights vs Coastal Titans</span><strong>184/4 (18.2 ov)</strong></div>}
           </div>
         </div>
       </section>
@@ -31,7 +31,7 @@ export function Landing({ user, visibleEvents }) {
       <section className="public-wrap public-section" aria-labelledby="featured-title">
         <div className="public-section-heading"><h2 id="featured-title">Featured tournaments</h2><Link to="/tournaments">View all tournaments →</Link></div>
         <div className="tournament-grid">
-          {tournaments.slice(0, 3).filter(event => visibleEvents.some(item => item.slug === event.slug)).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}
+          {(live ? visibleEvents.slice(0, 3) : tournaments.slice(0, 3).filter(event => visibleEvents.some(item => item.slug === event.slug))).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}
         </div>
       </section>
     </>

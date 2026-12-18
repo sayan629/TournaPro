@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import './public.css'
 
-export function PublicLayout({ user }) {
+export function PublicLayout({ user, live }) {
   const { pathname } = useLocation()
   useEffect(() => { document.scrollingElement?.scrollTo?.(0, 0) }, [pathname])
 
@@ -22,7 +22,7 @@ export function PublicLayout({ user }) {
         </div>
       </header>
       <main id="main" tabIndex={-1}><Outlet /></main>
-      <footer className="public-wrap"><strong>TournaPro</strong><span>Frontend preview · Demo tournament data</span><Link to="/workspace">Workspace preview</Link></footer>
+      <footer className="public-wrap"><strong>TournaPro</strong><span>{live ? "Tournament management" : "Frontend preview · Demo tournament data"}</span>{!live && <Link to="/workspace">Workspace preview</Link>}</footer>
     </div>
   )
 }

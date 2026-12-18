@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, Feedback, Input } from '../components'
 import { roles } from './roles'
 
-export function AccountLayout({ user, signOut }) {
+export function AccountLayout({ user, signOut, live }) {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
   return (
@@ -32,11 +32,11 @@ export function AccountLayout({ user, signOut }) {
         <div className="account-sidebar-footer">
           <strong>{user.name}</strong>
           <p>{roles[user.role]}</p>
-          <Button secondary onClick={() => { signOut(); navigate('/login') }}>Sign out</Button>
+          <Button secondary onClick={async () => { try { await signOut() } finally { navigate('/login') } }}>Sign out</Button>
         </div>
       </aside>
       <div className="account-content">
-        <header><span>{roles[user.role]}</span><Badge>DEMO SESSION</Badge></header>
+        <header><span>{roles[user.role]}</span><Badge>{live ? "SIGNED IN" : "DEMO SESSION"}</Badge></header>
         <main id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>

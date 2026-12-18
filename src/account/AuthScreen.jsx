@@ -11,19 +11,21 @@ const copy = {
   reset: ['Choose a new password', 'Preview the password reset form.', 'Reset password'],
 }
 
-export function AuthScreen({ mode, onSignIn, onRequestReset }) {
+export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = false, sessionError }) {
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const [errors, setErrors] = useState({})
   const [visible, setVisible] = useState(false)
   const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [serverMessage, setServerMessage] = useState('')
   const [role, setRole] = useState('player')
   const [title, description, action] = copy[mode]
   const registration = mode === 'register'
   const login = mode === 'login'
   const reset = mode === 'reset'
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -32,12 +34,35 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
     const problems = {}
     if (registration && !value('name')) problems.name = 'Enter your full name.'
     if (!reset && (!value('email') || form.elements.email.validity.typeMismatch)) problems.email = 'Enter a valid email address.'
-    if (mode !== 'forgot' && password.length < 8) problems.password = 'Use at least 8 characters.'
+    const minimum = live ? (login ? 1 : 12) : 8
+    if (mode !== 'forgot' && password.length < minimum) problems.password = 'Use at least ' + minimum + ' characters.'
+    if (live && reset && !value('token')) problems.token = 'Enter your reset token.'
     if ((registration || reset) && password !== fields.get('confirm')) problems.confirm = 'Passwords must match.'
     setErrors(problems)
     const firstError = Object.keys(problems)[0]
     if (firstError) {
       form.elements.namedItem(firstError)?.focus()
+      return
+    }
+    if (live) {
+      setBusy(true)
+      setServerMessage('')
+      try {
+        if (mode === 'forgot') {
+          const result = await onRequestReset(value('email'))
+          setServerMessage(result.message)
+          setSent(true)
+        } else if (reset) {
+          const result = await onReset(value('token'), password)
+          setServerMessage(result.message)
+          setSent(true)
+        } else {
+          await onSignIn({ email: value('email'), name: value('name'), password }, registration)
+          const slug = state?.registrationSlug
+          navigate(typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug) ? '/tournaments/' + slug + '/register' : '/dashboard')
+        }
+      } catch (error) { setServerMessage(error.message) }
+      finally { setBusy(false) }
       return
     }
     if (mode === 'forgot') {
@@ -79,19 +104,19 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
           <div className="auth-heading">
             <Link to="/" aria-label="TournaPro workspace"><img src="/logo.png" alt="" width="60" height="40" /></Link>
             <h1>{title}</h1>
-            <p>{description}</p>
+            <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
-          {(login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
+          {!live && (login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
           {sent ? (
             <div className="account-confirmation">
-              <Feedback>{reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>
-              {!reset && <Link to="/reset-password">Open demo reset form</Link>}
+              <Feedback>{live ? serverMessage : reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>
+              {!reset && <Link to="/reset-password">{live ? "I have a reset token" : "Open demo reset form"}</Link>}
             </div>
           ) : (
             <form noValidate onSubmit={submit} className="account-form">
               {registration && field('name', 'Full name', { autoComplete: 'name', placeholder: 'Elena Rostova', maxLength: 80 })}
               {!reset && field('email', 'Email address', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com', maxLength: 254 })}
-              {(registration || login) && (
+              {!live && (registration || login) && (
                 <label className="field">
                   {registration ? 'Account type' : 'Demo role'}
                   <select value={role} onChange={event => setRole(event.target.value)}>
@@ -101,12 +126,13 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
                   </select>
                 </label>
               )}
+              {live && reset && field('token', 'Reset token', { defaultValue: new URLSearchParams(search).get('token') || '' })}
               {mode !== 'forgot' && (
                 <div className={registration || reset ? 'password-grid' : ''}>
                   <div>
                     {login && <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>}
                     <div className={login ? 'password-field' : ''}>
-                      {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: 'Min. 8 characters' })}
+                      {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: live ? (login ? 'Your password' : 'Min. 12 characters') : 'Min. 8 characters' })}
                       {login && <button type="button" className="password-toggle" aria-pressed={visible}
                         onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>}
                     </div>
@@ -114,7 +140,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset }) {
                   {(registration || reset) && field('confirm', 'Confirm password', { type: 'password', autoComplete: 'new-password', placeholder: 'Repeat password' })}
                 </div>
               )}
-              <Button type="submit">{action}</Button>
+              {(serverMessage || sessionError) && <Feedback error>{serverMessage || sessionError}</Feedback>}<Button type="submit" disabled={busy}>{busy ? "Please wait..." : action}</Button>
             </form>
           )}
           <p className="auth-footer">{login ? <>New to TournaPro? <Link to="/register" state={state}>Create an account</Link></>
