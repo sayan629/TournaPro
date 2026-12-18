@@ -3,7 +3,7 @@ import { AccountLayout, Profile } from '../account/AccountPages'
 import { AuthScreen } from '../account/AuthScreen'
 import { useSession } from '../account/session'
 import { PublicLayout } from '../discovery/PublicLayout'
-import { Landing } from '../discovery/Landing'
+import { LiveLanding, LiveDiscovery, LiveTournament } from './discovery'
 import { Card, Feedback, Loader } from '../components'
 import { request } from '../api'
 
@@ -18,8 +18,9 @@ export default function LiveApp() {
   return <BrowserRouter>
     <Routes>
       <Route element={<PublicLayout user={user} live />}>
-        <Route index element={<Landing user={user} visibleEvents={[]} live />} />
-        <Route path="/tournaments/*" element={<Pending />} />
+        <Route index element={<LiveLanding user={user} />} />
+        <Route path="/tournaments" element={<LiveDiscovery />} />
+        <Route path="/tournaments/:slug" element={<LiveTournament token={session.token} user={user} />} />
         <Route path="/matches/*" element={<Pending />} />
       </Route>
       <Route path="/login" element={<AuthScreen key="login" live mode="login" onSignIn={signIn} sessionError={error} />} />
