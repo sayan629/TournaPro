@@ -65,6 +65,9 @@ export async function mongoAuthStore(connection, AuditLog) {
     findByEmail: email => User.findOne({ email }).select('+passwordHash +sessionVersion').lean(),
     findByGoogle: subject => User.findOne({ googleSubject: subject }).select('+sessionVersion').lean(),
     linkGoogle: (id, email, subject, fields) => User.findOneAndUpdate({ _id: id, email, status: 'active', googleSubject: { $exists: false } }, { $set: { ...fields, googleSubject: subject, emailVerified: true } }, { returnDocument: 'after', runValidators: true }).select('+sessionVersion').lean(),
+    refreshGoogleAvatar: (id, previous, avatarUrl) => User.findOneAndUpdate({
+      _id: id, status: 'active', avatarUrl: previous, avatarKey: null, avatarMedia: null,
+    }, { $set: { avatarUrl } }, { returnDocument: 'after', runValidators: true }).lean(),
     updateProfile: (id, fields) => User.findOneAndUpdate({ _id: id, status: 'active' }, { $set: fields }, { returnDocument: 'after', runValidators: true }).lean(),
     findUser: id => User.findById(id).select('+sessionVersion').lean(),
     createSession: (id, userId, expiresAt) => Session.create({ _id: id, userId, expiresAt }),

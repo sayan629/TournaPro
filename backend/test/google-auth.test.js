@@ -55,3 +55,17 @@ test('Google OAuth flow rejects tampered proof and mismatched state before token
   const expired = jwt.sign({ state: 'expired', verifier: 'test', nonce: 'test' }, 'temporary-test-secret-that-is-at-least-32-bytes', { audience: 'tournapro-google-flow', expiresIn: -1 })
   await assert.rejects(provider.verify({ code: 'test-code', state: 'expired', proof: expired }), /could not be verified/)
 })
+
+test('returning Google users recover missing or refreshed Google photos without replacing uploads', async () => {
+  const store = memoryAuthStore()
+  const user = await googleAccount(store, { ...claims, picture: undefined })
+  assert.equal(user.avatarUrl, null)
+  const first = 'https://lh3.googleusercontent.com/a/photo-one'
+  const second = 'https://lh3.googleusercontent.com/a/photo-two'
+  assert.equal((await googleAccount(store, { ...claims, picture: first })).avatarUrl, first)
+  assert.equal((await googleAccount(store, { ...claims, picture: second })).avatarUrl, second)
+  user.avatarUrl = 'https://res.cloudinary.com/example/image/upload/avatar.png'
+  user.avatarMedia = { publicId: 'uploaded' }
+  assert.equal((await googleAccount(store, { ...claims, picture: first })).avatarUrl, user.avatarUrl)
+  assert.match(user.avatarUrl, /cloudinary/)
+})

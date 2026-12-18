@@ -15,6 +15,11 @@ export function memoryAuthStore() {
     async findByEmail(email) { return [...users.values()].find(user => user.email === email) },
     async findByGoogle(subject) { return [...users.values()].find(user => user.googleSubject === subject) },
     async linkGoogle(id, email, subject, fields) { const user = users.get(String(id)); return user?.email === email && !user.googleSubject && user.status === 'active' ? Object.assign(user, fields, { googleSubject: subject, emailVerified: true }) : null },
+    async refreshGoogleAvatar(id, previous, avatarUrl) {
+      const user = users.get(String(id))
+      if (!user || user.status !== 'active' || (user.avatarUrl || null) !== previous || user.avatarKey || user.avatarMedia) return null
+      return Object.assign(user, { avatarUrl })
+    },
     async updateProfile(id, fields) { const user = users.get(id); return user?.status === 'active' ? Object.assign(user, fields) : null },
     async findUser(id) { return users.get(id) },
     async setResetToken(email, hash, expiresAt) {

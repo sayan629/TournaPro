@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
 import { ApiError } from './http.js'
 import { registrationRoles } from './auth-models.js'
+import { googleAvatarUrl } from './competition/google-avatar.js'
 
 const invalid = () => new ApiError(401, 'GOOGLE_AUTH_FAILED', 'Google sign-in could not be verified. Please try again.')
 const random = () => randomBytes(32).toString('base64url')
@@ -37,13 +38,18 @@ export function googleProvider(config, origin) {
 export async function googleAccount(store, claims, linkingUser, role = 'player') {
   if (!claims?.sub || claims.email_verified !== true || typeof claims.email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(claims.email)) throw invalid()
   const email = claims.email.toLowerCase(), subject = String(claims.sub)
+  const avatarUrl = claims.picture && claims.picture.length <= 2048 ? googleAvatarUrl(claims.picture) : null
   const linked = await store.findByGoogle(subject)
   if (linked) {
     if (linkingUser && String(linked._id) !== String(linkingUser._id)) throw new ApiError(409, 'GOOGLE_LINK_CONFLICT', 'This Google account is already linked.')
+    // Refresh only Google-managed photos. Preserve a user's uploaded photo.
+    if (avatarUrl && !linked.avatarMedia && !linked.avatarKey &&
+        (!linked.avatarUrl || googleAvatarUrl(linked.avatarUrl)) && linked.avatarUrl !== avatarUrl) {
+      return await store.refreshGoogleAvatar(linked._id, linked.avatarUrl || null, avatarUrl) || linked
+    }
     return linked
   }
   const existing = await store.findByEmail(email)
-  const avatarUrl = typeof claims.picture === 'string' && /^https:\/\/[^\s]+$/.test(claims.picture) && claims.picture.length <= 2048 ? claims.picture : null
   if (existing) {
     if (!linkingUser || String(linkingUser._id) !== String(existing._id)) throw new ApiError(409, 'GOOGLE_LINK_REQUIRED', 'Sign in to your existing TournaPro account first, then link Google.')
     const user = await store.linkGoogle(existing._id, email, subject, existing.avatarUrl ? {} : { avatarUrl })
