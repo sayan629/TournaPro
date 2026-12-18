@@ -31,7 +31,8 @@ import { accessModels, createAccessCodes } from './competition/access-codes.js'
 
 async function createRoutes(database, config, { configureRealtime, changed }) {
   const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), ...await accessModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
-  const auth = await createAuth({ config: config.auth, origin: config.origin, store: await mongoAuthStore(database),
+  const auth = await createAuth({ config: config.auth, origin: config.origin, store: await mongoAuthStore(database, models.AuditLog),
+    removeAvatar: image => storage.remove(image),
     auditSecurity: async (userId, action) => {
       // Login/logout have already changed the session. An audit outage must not reverse a successful logout.
       try { await models.AuditLog.create({ actor: userId, target: userId, targetType: 'user', action }) }

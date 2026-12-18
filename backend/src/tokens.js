@@ -22,7 +22,7 @@ export function createTokens(config, store, clock = Date.now) {
     if (!user || user.sessionVersion !== claims.ver) throw new ApiError(401, 'INVALID_TOKEN', 'The access token is invalid or expired.')
     if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
     const method = claims.amr === 'google' ? 'google' : 'password'
-    return { user: { ...user, authMethod: method }, sessionId: claims.jti, expiresAt: claims.exp * 1000, method }
+    return { user: { ...user, authMethod: method }, sessionId: claims.jti, expiresAt: claims.exp * 1000, issuedAt: claims.iat * 1000, method }
   }
 
   return {

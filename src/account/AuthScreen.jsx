@@ -108,6 +108,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
             <h1>{title}</h1>
             <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
+          {login && state?.accountDeleted && <Feedback>Your account has been deleted.</Feedback>}
           {!live && (login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
           {live && registration && <div>
             <label className="field">Account type

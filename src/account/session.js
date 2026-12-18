@@ -71,5 +71,11 @@ export function useSession() {
       setUser(null)
     }
   }
-  return { token, user, loading, error, signIn, signOut, setUser, completeGoogle }
+  function clearSession() {
+    sessionStorage.removeItem(sessionKey)
+    setToken(null)
+    setUser(null)
+    setError('')
+  }
+  return { token, user, loading, error, signIn, signOut, clearSession, setUser, completeGoogle }
 }

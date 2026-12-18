@@ -9,6 +9,7 @@ import { createApp } from '../src/app.js'
 import { createAuth } from '../src/auth.js'
 import { authModels } from '../src/auth-models.js'
 import { requireRole } from '../src/tokens.js'
+import { createTokens } from '../src/tokens.js'
 import { isLocalResetDatabase } from '../src/recovery.js'
 import { memoryAuthStore } from './memory-store.js'
 
@@ -59,6 +60,39 @@ test('registration accepts six-character passwords and rejects shorter passwords
   assert.equal((await call('/auth/register', { body: { ...body, password: 'Abc12' } })).status, 400)
   assert.equal((await call('/auth/register', { body: { ...body, password: 'Abc123' } })).status, 201)
   assert.equal((await call('/auth/login', { body: { email: body.email, password: 'Abc123' } })).status, 200)
+})
+
+test('account deletion requires confirmation and password, anonymizes identity and revokes sessions', async t => {
+  const { call, store } = await harness(t)
+  const email = 'delete@example.test'
+  await call('/auth/register', { body: { fullName: 'Delete Example', email, password } })
+  const login = () => call('/auth/login', { body: { email, password } })
+  const token = (await login()).result.data.accessToken
+  const other = (await login()).result.data.accessToken
+  const remove = body => call('/auth/me', { method: 'DELETE', token, body })
+  assert.equal((await remove({ confirmation: 'no', password })).status, 400)
+  assert.equal((await remove({ confirmation: 'DELETE', password: 'wrong' })).status, 403)
+  assert.equal((await remove({ confirmation: 'DELETE', password })).status, 204)
+  assert.equal((await call('/auth/me', { token })).status, 401)
+  assert.equal((await call('/auth/me', { token: other })).status, 401)
+  const deleted = [...store.users.values()][0]
+  assert.equal(deleted.fullName, 'Deleted user')
+  assert.equal(deleted.passwordHash, undefined)
+  assert.equal(deleted.status, 'inactive')
+  assert.equal((await call('/auth/register', { body: { fullName: 'New Example', email, password } })).status, 201)
+})
+
+test('Google deletion requires recent sign-in and the last active administrator is protected', async t => {
+  const { call, store, config, advance } = await harness(t)
+  config.expiresIn = 3600
+  const user = await store.createUser({ fullName: 'Admin Example', email: 'admin@example.test', googleSubject: 'test-subject' })
+  user.role = 'admin'
+  const token = await createTokens(config, store).issue(user, 'google')
+  const remove = () => call('/auth/me', { method: 'DELETE', token, body: { confirmation: 'DELETE' } })
+  assert.equal((await remove()).result.error.code, 'LAST_ADMIN')
+  user.role = 'player'
+  advance(601_000)
+  assert.equal((await remove()).result.error.code, 'RECENT_SIGN_IN_REQUIRED')
 })
 
 test('registration permits team managers and organizers but never administrators', async t => {

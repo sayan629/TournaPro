@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { GoogleSignIn } from '../account/GoogleSignIn'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
 import { request } from '../api'
 import { accountView } from '../account/session'
@@ -66,5 +66,39 @@ export function LiveSettings({ session }) {
     } catch (error) { setError(error.message) }
     finally { setBusy(false) }
   }
-  return <div className="account-page"><h1>Account settings</h1><Card><h2>Account details</h2><p>{session.user.email}</p>{session.user.authMethod === 'google' ? <p>Signed in with Google</p> : <GoogleSignIn linking />}<Link to="/forgot-password">Request password reset</Link></Card><Card><form className="account-form" onSubmit={save}><label className="account-checkbox"><input type="checkbox" name="updates" defaultChecked={session.user.updates} /> Show tournament updates</label><Button disabled={busy}>Save preferences</Button>{notice && <Feedback>{notice}</Feedback>}{error && <Feedback error>{error}</Feedback>}</form></Card></div>
+  return <div className="account-page"><h1>Account settings</h1><Card><h2>Account details</h2><p>{session.user.email}</p>{session.user.authMethod === 'google' ? <p>Signed in with Google</p> : <GoogleSignIn linking />}<Link to="/forgot-password">Request password reset</Link></Card><Card><form className="account-form" onSubmit={save}><label className="account-checkbox"><input type="checkbox" name="updates" defaultChecked={session.user.updates} /> Show tournament updates</label><Button disabled={busy}>Save preferences</Button>{notice && <Feedback>{notice}</Feedback>}{error && <Feedback error>{error}</Feedback>}</form></Card><DeleteAccount session={session} /></div>
+}
+
+function DeleteAccount({ session }) {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const google = session.user.authMethod === 'google'
+  async function remove(event) {
+    event.preventDefault()
+    if (confirmation !== 'DELETE') return
+    const password = new FormData(event.currentTarget).get('password')
+    setBusy(true); setError('')
+    try {
+      await request('/auth/me', { method: 'DELETE', token: session.token, body: { confirmation, ...(google ? {} : { password }) } })
+      session.clearSession()
+      navigate('/login', { replace: true, state: { accountDeleted: true } })
+    } catch (error) { setError(error.message) }
+    finally { setBusy(false) }
+  }
+  function cancel() { setOpen(false); setConfirmation(''); setError('') }
+  return <Card><h2>Delete account</h2>
+    <p>Permanently remove your account and profile. Tournament records may retain anonymized references. This cannot be undone.</p>
+    {!open ? <Button type="button" secondary onClick={() => setOpen(true)}>Delete account</Button> :
+      <form className="account-form" onSubmit={remove}>
+        {google ? <p>Use a recent Google sign-in to confirm deletion. If needed, sign out and sign in again.</p> :
+          <Input id="delete-password" name="password" label="Current password" type="password" autoComplete="current-password" required />}
+        <label className="field">Type DELETE to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" /></label>
+        {error && <Feedback error>{error}</Feedback>}
+        <div className="account-actions"><Button disabled={busy || confirmation !== 'DELETE'}>Permanently delete account</Button>
+          <Button type="button" secondary disabled={busy} onClick={cancel}>Cancel</Button></div>
+      </form>}
+  </Card>
 }

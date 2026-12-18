@@ -85,6 +85,8 @@ Use JSON request bodies where listed. Send protected requests with Authorization
 
 Registration requires a name of 2–100 characters and a password of at least 6 characters and at most 72 UTF-8 bytes. Password reset uses the same password minimum. Email canonicalization trims whitespace and lowercases the address. New accounts may select player, team_manager, or organizer through email or Google registration. The default is player. Administrator accounts must be assigned through authorized administration. Signing in with Google never changes an existing account's role. There is no public role mutation endpoint.
 
+Authenticated users can delete their account with `DELETE /api/v1/auth/me` using `{"confirmation":"DELETE","password":"..."}`. Google sessions must be less than 10 minutes old and omit the password. Deletion revokes sessions, removes credentials and profile information, and retains an anonymized user reference for historical records. The last active administrator cannot delete their account. Profile image cleanup is attempted after the database transaction and failures are logged for operational follow-up.
+
 Invalid credentials or tokens return 401. Inactive accounts and role mismatches return 403. Authentication inputs share a limit of 20 attempts per IP per 15 minutes. The backend does not trust forwarded proxy addresses. A deployment behind a proxy will need a specific trusted-proxy policy and a shared limiter store before scaling horizontally.
 
 ## Authentication and recovery

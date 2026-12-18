@@ -41,5 +41,16 @@ export function memoryAuthStore() {
     async deleteSession(id, userId) {
       if (sessions.get(id)?.userId === userId) sessions.delete(id)
     },
+    async deleteAccount(id) {
+      const user = users.get(id)
+      if (!user || user.status !== 'active') return null
+      if (user.role === 'admin' && [...users.values()].filter(item => item.role === 'admin' && item.status === 'active').length <= 1) return { lastAdmin: true }
+      const image = user.avatarMedia || user.avatarKey
+      for (const key of ['passwordHash', 'googleSubject', 'avatarKey', 'avatarMedia', 'resetTokenHash', 'resetTokenExpiresAt']) delete user[key]
+      Object.assign(user, { fullName: 'Deleted user', email: id + '@deleted.invalid', role: 'player', status: 'inactive',
+        avatarUrl: null, location: '', bio: '', updates: false, emailVerified: false, deletedAt: new Date(), sessionVersion: user.sessionVersion + 1 })
+      for (const [key, session] of sessions) if (session.userId === id) sessions.delete(key)
+      return { image }
+    },
   }
 }

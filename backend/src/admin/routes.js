@@ -76,7 +76,7 @@ export function createAdminRoutes({ database, models, accessCodes, authenticate,
 
   router.get('/admin/users', async (req, res) => {
     const params = paging(req.query, ['q', 'status', 'role'])
-    respond(res, await list(User, { ...search(req.query, ['fullName', 'email']), ...by(req.query, 'role', roles),
+    respond(res, await list(User, { deletedAt: { $exists: false }, ...search(req.query, ['fullName', 'email']), ...by(req.query, 'role', roles),
       ...by(req.query, 'status', accountStatuses) }, params, undefined, userFields))
   })
   router.get('/admin/users/:userId', async (req, res) => {
@@ -96,6 +96,7 @@ export function createAdminRoutes({ database, models, accessCodes, authenticate,
     const user = await adminTransaction(req, async session => {
       const target = await User.findById(userId).session(session)
       if (!target) missing('User')
+      if (target.deletedAt) conflict('Deleted accounts cannot be restored.')
       const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active' }).session(session)
       guardAdminChange(uid(req), target, fields, activeAdmins)
       const before = { role: target.role, status: target.status }

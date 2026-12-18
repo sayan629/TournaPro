@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { randomUUID } from 'node:crypto'
 import { imageSchema } from './competition/media-schema.js'
 import { avatarForUser } from './competition/google-avatar.js'
 
@@ -21,6 +22,7 @@ const userSchema = new Schema({
   updates: { type: Boolean, default: true },
   emailVerified: { type: Boolean, default: false },
   sessionVersion: { type: Number, default: 0, min: 0, select: false },
+  deletedAt: { type: Date },
   resetTokenHash: { type: String, select: false },
   resetTokenExpiresAt: { type: Date, select: false },
 }, {
@@ -55,7 +57,7 @@ export function authModels(connection) {
   }
 }
 
-export async function mongoAuthStore(connection) {
+export async function mongoAuthStore(connection, AuditLog) {
   const { User, Session } = authModels(connection)
   await Promise.all([User.createIndexes(), Session.createIndexes()])
   return {
@@ -68,6 +70,27 @@ export async function mongoAuthStore(connection) {
     createSession: (id, userId, expiresAt) => Session.create({ _id: id, userId, expiresAt }),
     hasSession: async (id, userId, now) => Boolean(await Session.exists({ _id: id, userId, expiresAt: { $gt: now } })),
     deleteSession: (id, userId) => Session.deleteOne({ _id: id, userId }),
+    async deleteAccount(id) {
+      return connection.transaction(async session => {
+        // Share the administrator lock with role and status changes.
+        await connection.model('AdminLock').updateOne({ _id: 'users' }, { $inc: { revision: 1 } }, { session })
+        const user = await User.findOne({ _id: id, status: 'active', deletedAt: { $exists: false } }).session(session)
+        if (!user) return null
+        if (user.role === 'admin' && await User.countDocuments({ role: 'admin', status: 'active' }).session(session) <= 1) {
+          return { lastAdmin: true }
+        }
+        const image = user.avatarMedia?.toObject?.() || user.avatarMedia || user.avatarKey
+        await User.updateOne({ _id: id }, {
+          $set: { fullName: 'Deleted user', email: randomUUID() + '@deleted.invalid', status: 'inactive',
+            role: 'player', location: '', bio: '', updates: false, emailVerified: false, avatarUrl: null, deletedAt: new Date() },
+          $unset: { passwordHash: '', googleSubject: '', avatarKey: '', avatarMedia: '', resetTokenHash: '', resetTokenExpiresAt: '' },
+          $inc: { sessionVersion: 1 },
+        }, { session })
+        await Session.deleteMany({ userId: id }, { session })
+        if (AuditLog) await AuditLog.create([{ actor: id, target: id, targetType: 'user', action: 'account.deleted' }], { session })
+        return { image }
+      })
+    },
     async setResetToken(email, hash, expiresAt) {
       const result = await User.updateOne({ email, status: 'active', passwordHash: { $exists: true } }, {
         $set: { resetTokenHash: hash, resetTokenExpiresAt: expiresAt },

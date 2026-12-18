@@ -10,7 +10,7 @@ import { createRecovery } from './recovery.js'
 import { emailField, passwordField, validateBody } from './validation.js'
 import { googleAccount, googleProvider } from './google-auth.js'
 
-export async function createAuth({ config, store, origin, google = googleProvider(config, origin), clock = Date.now, deliverReset, auditSecurity = async () => {} }) {
+export async function createAuth({ config, store, origin, google = googleProvider(config, origin), clock = Date.now, deliverReset, auditSecurity = async () => {}, removeAvatar = async () => {} }) {
   const router = Router()
   const tokens = createTokens(config, store, clock)
   const recovery = createRecovery({ config, store, clock })
@@ -81,6 +81,33 @@ export async function createAuth({ config, store, origin, google = googleProvide
   router.post('/logout', tokens.authenticate, async (req, res) => {
     await store.deleteSession(req.auth.sessionId, String(req.auth.user._id))
     await auditSecurity(String(req.auth.user._id), 'auth.logout')
+    return res.status(204).end()
+  })
+
+  router.delete('/me', throttle, tokens.authenticate, validateBody(
+    body('confirmation').isString().bail().equals('DELETE').withMessage('Type DELETE to confirm.'),
+    body('password').optional().isString()
+  ), async (req, res) => {
+    const { user, method, issuedAt } = req.auth
+    if (method === 'google') {
+      if (!Number.isFinite(issuedAt) || clock() - issuedAt > 10 * 60 * 1000) {
+        throw new ApiError(403, 'RECENT_SIGN_IN_REQUIRED', 'Sign out and sign in with Google again before deleting your account.')
+      }
+    } else {
+      const password = req.validated.password || ''
+      if (Buffer.byteLength(password) > 72 || password.includes('\0')) throw new ApiError(403, 'INVALID_CREDENTIALS', 'Password is incorrect.')
+      const stored = await store.findByEmail(user.email)
+      if (!stored?.passwordHash || !await bcrypt.compare(password, stored.passwordHash)) {
+        throw new ApiError(403, 'INVALID_CREDENTIALS', 'Password is incorrect.')
+      }
+    }
+    const result = await store.deleteAccount(String(user._id))
+    if (!result) throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
+    if (result.lastAdmin) throw new ApiError(409, 'LAST_ADMIN', 'Assign another active platform administrator before deleting this account.')
+    if (result.image) {
+      try { await removeAvatar(result.image) }
+      catch { console.error(JSON.stringify({ event: 'deleted_account_avatar_cleanup_failed' })) }
+    }
     return res.status(204).end()
   })
 
