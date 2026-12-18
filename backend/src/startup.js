@@ -5,6 +5,7 @@ import { ApiError, respond } from './http.js'
 import { id, missing } from './competition/validation.js'
 import { createApp } from './app.js'
 import { readAuthConfig, readConfig } from './config.js'
+import { startupDiagnostic } from './startup-diagnostics.js'
 import { openDatabase } from './database.js'
 import { createAuth } from './auth.js'
 import { authModels, mongoAuthStore } from './auth-models.js'
@@ -106,8 +107,10 @@ export async function startServer(config, { connect = openDatabase, routes = cre
 }
 
 export async function main() {
+  let stage = 'configuration'
   try {
     const config = { ...readConfig(), auth: readAuthConfig() }
+    stage = 'server initialization'
     const running = await startServer(config)
     console.log(JSON.stringify({ event: 'server_started', host: config.host, port: config.port }))
     let stopping = false
@@ -124,7 +127,7 @@ export async function main() {
     process.once('SIGTERM', stop)
   } catch (error) {
     console.error(JSON.stringify({ event: 'startup_failed', type: error.name,
-      detail: 'Check environment configuration, database availability, and listen address.' }))
+      detail: startupDiagnostic(error, stage) }))
     process.exitCode = 1
   }
 }
