@@ -21,15 +21,15 @@ export function createTokens(config, store, clock = Date.now) {
     const user = await store.findUser(claims.sub)
     if (!user || user.sessionVersion !== claims.ver) throw new ApiError(401, 'INVALID_TOKEN', 'The access token is invalid or expired.')
     if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
-    return { user, sessionId: claims.jti, expiresAt: claims.exp * 1000 }
+    return { user, sessionId: claims.jti, expiresAt: claims.exp * 1000, method: claims.amr === 'google' ? 'google' : 'password' }
   }
 
   return {
-    async issue(user) {
+    async issue(user, method = 'password') {
       const id = randomUUID()
       const issuedAt = Math.floor(clock() / 1000)
       const userId = String(user._id)
-      const accessToken = jwt.sign({ iat: issuedAt, ver: user.sessionVersion }, config.secret, {
+      const accessToken = jwt.sign({ iat: issuedAt, ver: user.sessionVersion, amr: method }, config.secret, {
         algorithm: 'HS256', issuer, audience, subject: userId, jwtid: id, expiresIn: config.expiresIn,
       })
       await store.createSession(id, userId, new Date((issuedAt + config.expiresIn) * 1000))

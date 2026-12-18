@@ -7,7 +7,8 @@ export const roles = ['player', 'team_manager', 'organizer', 'admin']
 const userSchema = new Schema({
   fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
   email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254, match: /^[^\s@]+@[^\s@]+$/ },
-  passwordHash: { type: String, required: true, select: false },
+  passwordHash: { type: String, select: false, required() { return !this.googleSubject } },
+  googleSubject: { type: String, select: false },
   role: { type: String, enum: roles, default: 'player' },
   avatarUrl: { type: String, default: null, maxlength: 2048, match: /^(?:https:\/\/[^\s]+|\/api\/v1\/users\/[a-f0-9]{24}\/avatar)$/i },
   avatarKey: String,
@@ -25,6 +26,7 @@ const userSchema = new Schema({
   toJSON: {
     transform(_document, result) {
       delete result.passwordHash
+      delete result.googleSubject
       delete result.sessionVersion
       delete result.resetTokenHash
       delete result.resetTokenExpiresAt
@@ -34,6 +36,7 @@ const userSchema = new Schema({
 })
 
 userSchema.index({ email: 1 }, { unique: true })
+userSchema.index({ googleSubject: 1 }, { unique: true, sparse: true })
 userSchema.index({ resetTokenHash: 1 }, { unique: true, sparse: true })
 
 const sessionSchema = new Schema({
@@ -56,13 +59,15 @@ export async function mongoAuthStore(connection) {
   return {
     createUser: fields => User.create(fields),
     findByEmail: email => User.findOne({ email }).select('+passwordHash +sessionVersion').lean(),
+    findByGoogle: subject => User.findOne({ googleSubject: subject }).select('+sessionVersion').lean(),
+    linkGoogle: (id, email, subject, fields) => User.findOneAndUpdate({ _id: id, email, status: 'active', googleSubject: { $exists: false } }, { $set: { ...fields, googleSubject: subject, emailVerified: true } }, { returnDocument: 'after', runValidators: true }).select('+sessionVersion').lean(),
     updateProfile: (id, fields) => User.findOneAndUpdate({ _id: id, status: 'active' }, { $set: fields }, { returnDocument: 'after', runValidators: true }).lean(),
     findUser: id => User.findById(id).select('+sessionVersion').lean(),
     createSession: (id, userId, expiresAt) => Session.create({ _id: id, userId, expiresAt }),
     hasSession: async (id, userId, now) => Boolean(await Session.exists({ _id: id, userId, expiresAt: { $gt: now } })),
     deleteSession: (id, userId) => Session.deleteOne({ _id: id, userId }),
     async setResetToken(email, hash, expiresAt) {
-      const result = await User.updateOne({ email, status: 'active' }, {
+      const result = await User.updateOne({ email, status: 'active', passwordHash: { $exists: true } }, {
         $set: { resetTokenHash: hash, resetTokenExpiresAt: expiresAt },
       })
       return result.matchedCount === 1

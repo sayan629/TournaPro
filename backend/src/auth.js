@@ -8,8 +8,9 @@ import { publicUser } from './auth-models.js'
 import { createTokens } from './tokens.js'
 import { createRecovery } from './recovery.js'
 import { emailField, passwordField, validateBody } from './validation.js'
+import { googleAccount, googleProvider } from './google-auth.js'
 
-export async function createAuth({ config, store, clock = Date.now, deliverReset, auditSecurity = async () => {} }) {
+export async function createAuth({ config, store, origin, google = googleProvider(config, origin), clock = Date.now, deliverReset, auditSecurity = async () => {} }) {
   const router = Router()
   const tokens = createTokens(config, store, clock)
   const recovery = createRecovery({ config, store, clock })
@@ -19,6 +20,27 @@ export async function createAuth({ config, store, clock = Date.now, deliverReset
     handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many authentication attempts. Try again later.')),
   })
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next() })
+
+  const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: origin?.startsWith('https:'), path: '/api/v1/auth/google' }
+  router.get('/google/start', throttle, (_req, res) => {
+    if (!google) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is awaiting configuration.')
+    const flow = google.start()
+    res.cookie('tp_google', flow.proof, { ...cookieOptions, maxAge: 600000 })
+    respond(res, { url: flow.url })
+  })
+  router.post('/google/complete', throttle, validateBody(body('code').isString().isLength({ min: 1, max: 2048 }), body('state').isString().isLength({ min: 1, max: 128 })), async (req, res) => {
+    if (!google) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is awaiting configuration.')
+    const proof = /(?:^|;\s*)tp_google=([^;]+)/.exec(req.get('cookie') || '')?.[1]
+    res.clearCookie('tp_google', cookieOptions)
+    const bearer = /^Bearer ([A-Za-z0-9._-]+)$/i.exec(req.get('authorization') || '')?.[1]
+    const linkingUser = bearer ? (await tokens.verify(bearer)).user : undefined
+    const claims = await google.verify({ ...req.validated, proof })
+    const user = await googleAccount(store, claims, linkingUser)
+    if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
+    const accessToken = await tokens.issue(user, 'google')
+    await auditSecurity(String(user._id), 'auth.google')
+    respond(res, { user: { ...publicUser(user), authMethod: 'google' }, accessToken, tokenType: 'Bearer', expiresIn: config.expiresIn })
+  })
 
   router.post('/register', throttle, validateBody(
     body('fullName').isString().withMessage('Full name is required.').bail().trim()
@@ -35,14 +57,14 @@ export async function createAuth({ config, store, clock = Date.now, deliverReset
     const { email, password } = req.validated
     const user = await store.findByEmail(email)
     const matches = await bcrypt.compare(password, user?.passwordHash || dummyHash)
-    if (!user || !matches) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
+    if (!user?.passwordHash || !matches) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
     if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
     const accessToken = await tokens.issue(user)
     await auditSecurity(String(user._id), 'auth.login')
     return respond(res, { user: publicUser(user), accessToken, tokenType: 'Bearer', expiresIn: config.expiresIn })
   })
 
-  router.get('/me', tokens.authenticate, (req, res) => respond(res, { user: publicUser(req.auth.user) }))
+  router.get('/me', tokens.authenticate, (req, res) => respond(res, { user: { ...publicUser(req.auth.user), authMethod: req.auth.method } }))
   router.patch('/me', tokens.authenticate, validateBody(
     body('fullName').optional().isString().bail().trim().isLength({ min: 2, max: 100 }),
     body('location').optional().isString().bail().trim().isLength({ max: 100 }),

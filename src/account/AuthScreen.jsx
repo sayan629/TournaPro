@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
 
 import { roles } from './roles'
+import { GoogleSignIn } from './GoogleSignIn'
 
 const copy = {
   login: ['Sign in to TournaPro', 'Access your tournaments, teams, and live match controls.', 'Sign in'],
@@ -108,6 +109,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
             <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
           {!live && (login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
+          {live && (login || registration) && <><GoogleSignIn /><p className="auth-footer">{login ? 'Or use your existing email and password' : 'Or register with email and password'}</p></>}
           {sent ? (
             <div className="account-confirmation">
               <Feedback>{live ? serverMessage : reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>

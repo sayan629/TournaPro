@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { GoogleSignIn } from '../account/GoogleSignIn'
 import { Link } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
 import { request } from '../api'
@@ -65,5 +66,5 @@ export function LiveSettings({ session }) {
     } catch (error) { setError(error.message) }
     finally { setBusy(false) }
   }
-  return <div className="account-page"><h1>Account settings</h1><Card><h2>Account details</h2><p>{session.user.email}</p><Link to="/forgot-password">Request password reset</Link></Card><Card><form className="account-form" onSubmit={save}><label className="account-checkbox"><input type="checkbox" name="updates" defaultChecked={session.user.updates} /> Show tournament updates</label><Button disabled={busy}>Save preferences</Button>{notice && <Feedback>{notice}</Feedback>}{error && <Feedback error>{error}</Feedback>}</form></Card></div>
+  return <div className="account-page"><h1>Account settings</h1><Card><h2>Account details</h2><p>{session.user.email}</p>{session.user.authMethod === 'google' ? <p>Signed in with Google</p> : <GoogleSignIn linking />}<Link to="/forgot-password">Request password reset</Link></Card><Card><form className="account-form" onSubmit={save}><label className="account-checkbox"><input type="checkbox" name="updates" defaultChecked={session.user.updates} /> Show tournament updates</label><Button disabled={busy}>Save preferences</Button>{notice && <Feedback>{notice}</Feedback>}{error && <Feedback error>{error}</Feedback>}</form></Card></div>
 }

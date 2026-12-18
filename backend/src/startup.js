@@ -29,7 +29,7 @@ import { createAdminRoutes } from './admin/routes.js'
 
 async function createRoutes(database, config, { configureRealtime, changed }) {
   const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
-  const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database),
+  const auth = await createAuth({ config: config.auth, origin: config.origin, store: await mongoAuthStore(database),
     auditSecurity: async (userId, action) => {
       // Login/logout have already changed the session. An audit outage must not reverse a successful logout.
       try { await models.AuditLog.create({ actor: userId, target: userId, targetType: 'user', action }) }

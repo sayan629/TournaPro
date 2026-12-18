@@ -1,0 +1,41 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { googleAccount, googleProvider } from '../src/google-auth.js'
+import { memoryAuthStore } from './memory-store.js'
+
+const claims = { sub: 'google-user-1', email: 'player@example.test', email_verified: true, name: 'Google Player', picture: 'https://example.test/avatar.png' }
+
+test('Google registration and returning sign-in preserve role and identity', async () => {
+  const store = memoryAuthStore()
+  const user = await googleAccount(store, claims)
+  assert.equal(user.role, 'player')
+  assert.equal(user.emailVerified, true)
+  user.role = 'organizer'
+  assert.equal((await googleAccount(store, claims))._id, user._id)
+  assert.equal((await googleAccount(store, claims)).role, 'organizer')
+  assert.equal(store.users.size, 1)
+  await assert.rejects(googleAccount(store, { ...claims, email_verified: false }), /could not be verified/)
+})
+
+test('existing privileged account requires its own authenticated session to link', async () => {
+  const store = memoryAuthStore()
+  const legacy = await store.createUser({ email: claims.email, fullName: 'Existing Admin' })
+  legacy.role = 'admin'
+  await assert.rejects(googleAccount(store, claims), /existing TournaPro account/)
+  const linked = await googleAccount(store, claims, legacy)
+  assert.equal(linked._id, legacy._id)
+  assert.equal(linked.role, 'admin')
+  assert.equal((await googleAccount(store, claims)).role, 'admin')
+  await assert.rejects(googleAccount(store, { ...claims, sub: 'other-google' }, legacy), /cannot be linked/)
+})
+
+test('Google OAuth flow rejects tampered proof and mismatched state before token exchange', async () => {
+  const provider = googleProvider({ secret: 'temporary-test-secret-that-is-at-least-32-bytes', google: { clientId: 'test-client', clientSecret: 'test-secret' } }, 'http://localhost:5173')
+  const flow = provider.start()
+  const url = new URL(flow.url)
+  assert.equal(url.searchParams.get('redirect_uri'), 'http://localhost:5173/auth/google/callback')
+  assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
+  assert.ok(url.searchParams.get('nonce'))
+  await assert.rejects(provider.verify({ code: 'test-code', state: 'wrong-state', proof: flow.proof }), /could not be verified/)
+  await assert.rejects(provider.verify({ code: 'test-code', state: url.searchParams.get('state'), proof: 'invalid-token' }), /could not be verified/)
+})

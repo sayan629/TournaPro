@@ -54,6 +54,14 @@ export function useSession() {
     setError('')
   }
 
+  async function completeGoogle(body, linking) {
+    const result = await request('/auth/google/complete', { method: 'POST', body, token: linking ? token : undefined })
+    sessionStorage.setItem(sessionKey, result.accessToken)
+    setUser(accountView(result.user))
+    setToken(result.accessToken)
+    setError('')
+  }
+
   async function signOut() {
     try { if (token) await request('/auth/logout', { method: 'POST', token }) }
     catch (error) { setError('Local session ended. Server logout failed: ' + error.message) }
@@ -63,5 +71,5 @@ export function useSession() {
       setUser(null)
     }
   }
-  return { token, user, loading, error, signIn, signOut, setUser }
+  return { token, user, loading, error, signIn, signOut, setUser, completeGoogle }
 }

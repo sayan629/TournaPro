@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AccountLayout, Profile } from '../account/AccountPages'
 import { AuthScreen } from '../account/AuthScreen'
+import { GoogleCallback } from '../account/GoogleSignIn'
 import { useSession } from '../account/session'
 import { PublicLayout } from '../discovery/PublicLayout'
 import { LiveLanding, LiveDiscovery, LiveTournament, PublicTeam, PublicPlayer } from './discovery'
@@ -34,6 +35,7 @@ export default function LiveApp() {
       </Route>
       <Route path="/login" element={<AuthScreen key="login" live mode="login" onSignIn={signIn} sessionError={error} />} />
       <Route path="/register" element={<AuthScreen key="register" live mode="register" onSignIn={signIn} />} />
+      <Route path="/auth/google/callback" element={<GoogleCallback session={session} />} />
       <Route path="/forgot-password" element={<AuthScreen key="forgot" live mode="forgot" onRequestReset={email => request('/auth/forgot-password', { method: 'POST', body: { email } })} />} />
       <Route path="/reset-password" element={<AuthScreen key="reset" live mode="reset" onReset={(token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password } })} />} />
       <Route element={user ? <AccountLayout user={user} signOut={signOut} live /> : <Navigate to="/login" replace />}>
