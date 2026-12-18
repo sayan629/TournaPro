@@ -6,6 +6,7 @@ import { evaluateScore } from './scoring.js'
 import { summarizePerformance } from './statistics.js'
 
 const rules = {
+  Chess: { unit: 'chess points', tieBreak: 'Points, Buchholz, Sonneborn-Berger, wins, then registration ID. Byes award one point and have no opponent.' },
   Cricket: { unit: 'runs', points: [2, 1, 0], tieBreak: 'Points only. Net run rate is unavailable.' },
   Football: { unit: 'goals', points: [3, 1, 0], difference: true, tieBreak: 'Points, goal difference, then goals for.' },
   Badminton: { unit: 'games', points: [2, 0, 0], difference: true, tieBreak: 'Points, game difference, then games won.' },
@@ -14,7 +15,46 @@ const rules = {
   Esports: { unit: 'maps', points: [3, 0, 0], difference: true, tieBreak: 'Points, map difference, then maps won.' },
 }
 
+function rankChess(participants, matches) {
+  const rows = new Map(participants.map(participant => [String(participant), {
+    participant, group: '', played: 0, won: 0, lost: 0, drawn: 0, points: 0,
+    metrics: { unit: 'chess points', for: 0, against: 0, buchholz: 0, sonnebornBerger: 0, winPercentage: 0 },
+  }]))
+  const encounters = []
+  for (const match of matches) {
+    if (match.status === 'bye' && match.stage === 'league') {
+      const row = rows.get(String(match.sides[0]))
+      if (row) row.points++
+      continue
+    }
+    if (match.status !== 'completed') continue
+    const result = evaluateScore({ sport: 'Chess' }, match, match.score, true)
+    const pair = match.sides.map(side => rows.get(String(side)))
+    if (pair.some(row => !row)) continue
+    pair.forEach((row, side) => {
+      const points = result.metrics[side]
+      row.played++
+      row[points === 0.5 ? 'drawn' : points === 1 ? 'won' : 'lost']++
+      row.points += points
+      row.metrics.for += points
+      row.metrics.against += result.metrics[1 - side]
+      encounters.push({ row, opponent: pair[1 - side], points })
+    })
+  }
+  for (const { row, opponent, points } of encounters) {
+    row.metrics.buchholz += opponent.points
+    row.metrics.sonnebornBerger += opponent.points * points
+  }
+  for (const row of rows.values()) row.metrics.winPercentage = row.played ? 100 * row.won / row.played : 0
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.metrics.buchholz - a.metrics.buchholz ||
+    b.metrics.sonnebornBerger - a.metrics.sonnebornBerger || b.won - a.won ||
+    String(a.participant).localeCompare(String(b.participant))).map((row, index) => ({
+    ...row, rank: index + 1, qualification: 'not_applicable',
+  }))
+}
+
 export function rank(event, participants, matches, group = '') {
+  if (event.sport === 'Chess') return rankChess(participants, matches)
   const rule = rules[event.sport]
   const rows = new Map(participants.map(participant => [String(participant), {
     participant, group, played: 0, won: 0, lost: 0, drawn: 0, points: 0,
@@ -60,10 +100,10 @@ export function qualificationSides(slots, rows) {
 }
 
 export async function refreshStandings(models, event, session) {
-  if (event.format === 'single_elimination') return
+  if (event.format === 'single_elimination' && event.sport !== 'Chess') return
   const tournament = event._id
   const groups = await models.Group.find({ tournament }).session(session).lean()
-  const matches = await models.Match.find({ tournament, stage: { $in: ['league', 'group'] } }).session(session).lean()
+  const matches = await models.Match.find({ tournament, ...(event.sport !== 'Chess' && { stage: { $in: ['league', 'group'] } }) }).session(session).lean()
   const tables = groups.length ? groups.map(group =>
     rank(event, group.participants, matches.filter(match => match.group === group.key), group.key)) :
     [rank(event, [...new Set(matches.flatMap(match => match.sides.filter(Boolean).map(String)))], matches)]

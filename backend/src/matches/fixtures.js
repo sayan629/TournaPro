@@ -5,6 +5,7 @@ import { canManageTournament, isPublicTournament } from '../competition/tourname
 import { isoTime } from '../competition/tournament-rules.js'
 import { generatePlan } from './fixture-plan.js'
 import { hasCodeAccess } from '../competition/access-codes.js'
+import { balanceColors, swissRound } from './chess-pairing.js'
 
 export async function visibleEvent(models, tournament, user) {
   const event = await models.Tournament.findById(tournament).lean()
@@ -48,9 +49,17 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
         const event = await lockEvent(models, tournament, req.auth.user, session)
         if (event.fixturesGeneratedAt) conflict('Fixtures have already been generated.')
         if (await TournamentRegistration.exists({ tournament, status: 'pending' }).session(session)) conflict('Resolve pending registrations first.')
-        const accepted = await TournamentRegistration.find({ tournament, status: 'approved' }, '_id')
+        const accepted = await TournamentRegistration.find({ tournament, status: 'approved' }, '_id entryType participantUsers')
           .sort({ createdAt: 1, _id: 1 }).limit(65).session(session).lean()
-        const plan = generatePlan(event.format, accepted.map(item => item._id))
+        if (event.sport === 'Chess' && (accepted.some(item => item.entryType !== 'individual' || item.participantUsers.length !== 1) ||
+          new Set(accepted.map(item => String(item.participantUsers[0]))).size !== accepted.length)) conflict('Chess requires distinct individual players.')
+        if (event.format === 'swiss' && (accepted.length < 2 || accepted.length > 64 || event.config.rounds >= accepted.length))
+          conflict('Swiss rounds must be fewer than the number of approved players (maximum 64).')
+        const entries = accepted.map(item => item._id)
+        const plan = event.format === 'swiss'
+          ? { groups: [], matches: swissRound(entries.map(participant => ({ participant })), [], 1) }
+          : generatePlan(event.format, entries)
+        if (event.sport === 'Chess' && event.format === 'round_robin') balanceColors(plan.matches)
         if (plan.groups.length) await Group.insertMany(plan.groups.map(item => ({ tournament, ...item })), { session })
         await Match.insertMany(plan.matches.map(item => ({ tournament, ...item })), { session })
         event.fixturesGeneratedAt = new Date()

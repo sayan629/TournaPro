@@ -4,6 +4,7 @@ import { choice, conflict, forbidden, id, list, missing, object, paging, same, t
 import { canManageTournament } from '../competition/tournaments.js'
 import { lockEvent, visibleEvent } from './fixtures.js'
 import { evaluateScore } from './scoring.js'
+import { progressChess } from './chess-progression.js'
 
 export const actions = ['start', 'score', 'pause', 'resume', 'complete', 'cancel']
 const transitions = {
@@ -54,6 +55,7 @@ export function createMatchRoutes({ database, models, authenticate, changed = ()
       const document = await Match.findById(matchId).session(session)
       if (!document) missing('Match')
       const event = await lockEvent(models, document.tournament, req.auth.user, session)
+      if (event.sport === 'Chess' && action === 'cancel') conflict('Record a forfeit instead of cancelling a chess match.')
       const status = matchTransition(document, action)
       const previousStatus = document.status, before = document.score
       if (action === 'score' || action === 'complete') {
@@ -69,7 +71,11 @@ export function createMatchRoutes({ database, models, authenticate, changed = ()
       await document.save({ session })
       await MatchAudit.create([{ match: matchId, actor: uid(req), action, previousStatus, status, before, after: document.score, reason }], { session })
       if (action === 'complete' && document.stage === 'knockout') await advance(models, document, event, session)
-      if (['complete', 'cancel'].includes(action) && document.stage !== 'knockout') await recalculate(models, event, session)
+      if (action === 'complete' && event.sport === 'Chess') {
+        const generated = await progressChess(models, event, session)
+        if (generated) await notify({ type: 'fixtures.published', tournament: String(event._id) }, session)
+      }
+      if (['complete', 'cancel'].includes(action) && (document.stage !== 'knockout' || event.sport === 'Chess')) await recalculate(models, event, session)
       update = { type: 'match.' + action, tournament: String(event._id), match: matchId, status }
       update.recipients = await notify(update, session)
       return document

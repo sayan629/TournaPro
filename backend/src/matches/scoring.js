@@ -102,7 +102,20 @@ export function esports(input, config, complete) {
   }, (_points, _index, map) => map.finished, 'maps')
 }
 
-const scorers = { Cricket: cricket, Football: football, Badminton: badminton, Basketball: basketball, Volleyball: volleyball, Esports: esports }
+export function chess(input, _config, complete, knockout) {
+  const data = object(input, ['result', 'forfeitSide', 'tiebreakWinner'])
+  const result = choice(data.result, ['white', 'black', 'draw', 'forfeit'], 'chess result')
+  if (result === 'forfeit') choice(data.forfeitSide, ['white', 'black'], 'forfeiting side')
+  else if (data.forfeitSide !== undefined) invalid('Forfeit side is only valid for a forfeit.')
+  if (data.tiebreakWinner !== undefined && !(knockout && result === 'draw')) invalid('A tiebreak winner is only valid for a knockout draw.')
+  if (knockout && result === 'draw' && (complete || data.tiebreakWinner !== undefined)) choice(data.tiebreakWinner, ['white', 'black'], 'tiebreak winner')
+  const victor = result === 'forfeit' ? (data.forfeitSide === 'white' ? 'black' : 'white') :
+    result === 'draw' ? data.tiebreakWinner : result
+  const points = result === 'draw' ? [0.5, 0.5] : victor === 'white' ? [1, 0] : [0, 1]
+  return { score: { ...data }, metrics: points, winner: complete ? victor === undefined ? null : victor === 'white' ? 0 : 1 : undefined }
+}
+
+const scorers = { Cricket: cricket, Football: football, Badminton: badminton, Basketball: basketball, Volleyball: volleyball, Esports: esports, Chess: chess }
 export function evaluateScore(event, fixture, score, complete) {
   const result = scorers[event.sport](score, event.config, complete, fixture.stage === 'knockout')
   if (complete && fixture.stage === 'knockout' && result.winner === null) invalid('A knockout match requires a winner.')

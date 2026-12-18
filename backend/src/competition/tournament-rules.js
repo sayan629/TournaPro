@@ -1,10 +1,10 @@
 import { choice, invalid, number, object, sports, text } from './validation.js'
 
-export const formats = ['single_elimination', 'round_robin', 'groups_then_knockout']
+export const formats = ['single_elimination', 'round_robin', 'groups_then_knockout', 'swiss']
 export const statuses = ['draft', 'upcoming', 'registration_open', 'registration_closed', 'ongoing', 'completed', 'suspended', 'cancelled', 'archived']
 const types = {
   Cricket: ['team'], Football: ['team'], Badminton: ['individual', 'pair'],
-  Basketball: ['team'], Volleyball: ['team'], Esports: ['team', 'individual'],
+  Basketball: ['team'], Volleyball: ['team'], Esports: ['team', 'individual'], Chess: ['individual'],
 }
 const rules = {
   Cricket: { overs: [1, 50], playingXI: [2, 11] },
@@ -13,6 +13,7 @@ const rules = {
   Basketball: { periods: [2, 4], periodLength: [1, 20], overtime: [1, 15] },
   Volleyball: { bestOf: [3, 5], setPoints: [15, 35], decidingPoints: [10, 25] },
   Esports: { title: 'text', platform: 'text', region: 'text', bestOf: [1, 3, 5] },
+  Chess: { minutes: [1, 180], rounds: [1, 63] },
 }
 const enums = new Set(['bestOf', 'periods'])
 const fields = ['name', 'slug', 'sport', 'description', 'visibility', 'format', 'entryType', 'capacity',
@@ -30,7 +31,8 @@ export function tournamentFields(input) {
   const sport = choice(data.sport, sports, 'sport')
   const entryType = choice(data.entryType, types[sport], 'entry type for this sport')
   const format = choice(data.format, formats, 'competition format')
-  const capacity = number(data.capacity, format === 'groups_then_knockout' ? 4 : 2, 256, 'capacity')
+  if ((sport === 'Chess' && format === 'groups_then_knockout') || (sport !== 'Chess' && format === 'swiss')) invalid('Unsupported format for this sport.')
+  const capacity = number(data.capacity, format === 'groups_then_knockout' ? 4 : 2, sport === 'Chess' ? 64 : 256, 'capacity')
   const config = object(data.config, Object.keys(rules[sport]))
   for (const [key, rule] of Object.entries(rules[sport])) {
     const value = config[key]
@@ -40,6 +42,7 @@ export function tournamentFields(input) {
     else number(value, rule[0], rule[1], key)
   }
   if (sport === 'Volleyball' && config.decidingPoints >= config.setPoints) invalid('Deciding sets must use fewer points than regular sets.')
+  if (format === 'swiss' && config.rounds >= capacity) invalid('Swiss rounds must be fewer than the maximum participants.')
   const minRoster = entryType === 'team' ? number(data.minRoster, 1, 100, 'minimum roster') : undefined
   const maxRoster = entryType === 'team' ? number(data.maxRoster, minRoster, 100, 'maximum roster') : undefined
   if (entryType !== 'team' && (data.minRoster !== undefined || data.maxRoster !== undefined)) invalid('Roster limits apply only to team entries.')

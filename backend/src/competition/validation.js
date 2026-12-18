@@ -1,6 +1,6 @@
 import { ApiError } from '../http.js'
 
-export const sports = ['Cricket', 'Football', 'Badminton', 'Basketball', 'Volleyball', 'Esports']
+export const sports = ['Cricket', 'Football', 'Badminton', 'Basketball', 'Volleyball', 'Esports', 'Chess']
 export function fail(status, code, message) { throw new ApiError(status, code, message) }
 export function invalid(message) { fail(400, 'INVALID_INPUT', message) }
 export function forbidden() { fail(403, 'FORBIDDEN', 'You do not have permission for this action.') }
