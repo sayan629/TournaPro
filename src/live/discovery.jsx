@@ -7,6 +7,7 @@ import { sports, displayDate } from '../discovery/tournaments'
 import { Resource } from './resource'
 import { useResource } from './useResource'
 import { useRealtime } from './realtime'
+import { Avatar } from '../account/Avatar'
 
 const statusLabels = { registration_open: 'Registration open', registration_closed: 'Registration closed', upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', cancelled: 'Cancelled', draft: 'Draft', suspended: 'Suspended' }
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout' }
@@ -189,7 +190,7 @@ export function PublicPlayer({ user }) {
   const { id } = useParams()
   const result = useResource('/users/'+id+'/profile')
   return <div className="public-wrap public-section"><Resource result={result}>{player => <Card>
-    {player.avatarUrl && <img className="avatar" src={player.avatarUrl} alt="" />}
+    <Avatar src={player.avatarUrl} name={player.fullName} />
     <h1>{player.fullName}</h1><p>TournaPro member</p>
     <div className="account-actions">{user?.id===id && <Link className="button" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>

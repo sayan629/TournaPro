@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { imageSchema } from './competition/media-schema.js'
+import { avatarForUser } from './competition/google-avatar.js'
 
 const { Schema } = mongoose
 export const roles = ['player', 'team_manager', 'organizer', 'admin']
@@ -87,7 +88,7 @@ export async function mongoAuthStore(connection) {
 export function publicUser(user) {
   return {
     id: String(user._id), fullName: user.fullName, email: user.email, role: user.role,
-    avatarUrl: user.avatarUrl, location: user.location || '', bio: user.bio || '', updates: user.updates ?? true, status: user.status, emailVerified: user.emailVerified,
+    avatarUrl: avatarForUser(user), location: user.location || '', bio: user.bio || '', updates: user.updates ?? true, status: user.status, emailVerified: user.emailVerified,
     createdAt: user.createdAt, updatedAt: user.updatedAt,
   }
 }

@@ -67,16 +67,26 @@
 .account-theme .account-brand { display: flex; align-items: center; gap: 8px; color: var(--color-text); min-height: 44px; }
 .account-sidebar nav a:not(.button) { color: var(--tp-muted); transition: color 150ms, background-color 150ms; }
 .account-sidebar nav a:hover, .account-sidebar nav a.active { background: var(--raised); color: var(--color-focus); }
-.account-sidebar-footer { margin-top: auto; border-top: 1px solid var(--tp-border); padding-top: 16px; overflow-wrap: anywhere; }
+.account-sidebar-footer { margin-top: auto; border-top: 1px solid var(--tp-border); padding-top: 16px; overflow-wrap: anywhere; flex-shrink: 0; }
+.account-sidebar-identity { display: flex; align-items: center; gap: 12px; }
+.account-sidebar-identity > div { min-width: 0; }
+.account-sidebar-identity p { margin: 4px 0 0; }
+.account-sidebar-footer .sidebar-avatar { width: 42px; height: 42px; font-size: 15px; }
 .account-sidebar-footer .button { margin-top: 12px; }
 .account-content > header { height: 64px; background: var(--color-background); padding-inline: 24px; }
+.account-content { min-width: 0; }
 .account-content > main { padding: 24px; max-width: 1280px; }
+.account-content .public-wrap { max-width: none; padding-inline: 0; margin-inline: 0; }
+.account-content .public-section { padding-block: 0; border-bottom: 0; }
 .account-page { display: grid; gap: 24px; animation: account-enter 240ms ease-out; overflow-wrap: anywhere; }
 .account-page .card p + a, .account-page .card p + .button { display: inline-flex; margin-top: 16px; }
 .profile-summary, .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .profile-summary > div { flex: 1 1 150px; }
 .profile-summary h2 { margin: 6px 0; }
-.avatar { display: grid; place-items: center; width: 64px; height: 64px; object-fit: cover; border-radius: 50%; background: var(--raised); color: var(--tp-accent); font: 700 22px var(--font-display); }
+.avatar { display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; object-fit: cover; border-radius: 50%; background: var(--raised); color: var(--tp-accent); font: 700 22px var(--font-display); }
+.dashboard-summary-card { display: grid; gap: 10px; align-content: start; }
+.dashboard-summary-card > strong { display: block; font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dashboard-summary-card > a { justify-self: start; }
 .account-checkbox { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .account-checkbox input { width: 16px; min-height: 16px; accent-color: var(--tp-accent); }
 .account-page form > .button { justify-self: start; }
@@ -84,6 +94,11 @@
 .account-toast { position: fixed; inset: auto 16px 16px auto; max-width: calc(100vw - 32px); z-index: 25; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--tp-border); border-radius: 12px; }
 @keyframes account-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 900px) { .account-workspace { grid-template-columns: 200px minmax(0, 1fr); } }
+@media (min-width: 701px) {
+  .account-sidebar { position: sticky; top: 0; height: 100dvh; align-self: start; }
+  .account-sidebar nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .account-sidebar .account-brand { flex-shrink: 0; }
+}
 @media (max-width: 700px) {
   .account-workspace { display: block; }
   .account-mobile { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--tp-border); }

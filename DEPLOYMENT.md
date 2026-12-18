@@ -85,7 +85,7 @@ Use the actual registered account address. The bootstrap command refuses to crea
 
 ## Current limitations
 
-- Password recovery forms use the actual API. Email delivery is unconfigured, so no reset message is sent. Google OAuth credentials are configured for local testing, and successful real consent verification remains pending.
+- Password recovery forms use the actual API. Email delivery is unconfigured, so no reset message is sent. Google OAuth has been verified with a real local sign-in. A production domain will require its own authorized origin and callback configuration.
 - Invitations and pair entries use a participant's shared account ID. Team invitation activity is available in My Teams. Tournament updates appear in the Notifications centre.
 - Uploads are PNG only, at most 1 MiB and 2048 pixels per side. Local storage remains available for eligible isolated loopback development.
 - Confirmed league and group standings use the supported sport-specific metrics. Team-level scorecards do not provide individual player performance, and cricket net run rate is unavailable. Completed score corrections, knockout cancellation requiring bracket resolution and waitlisting are outside the current backend contract.

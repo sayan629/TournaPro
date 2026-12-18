@@ -6,6 +6,7 @@ import { forbidden, id, fail, missing, optionalAuth, same } from './validation.j
 import { canManageTournament, isPublicTournament } from './tournaments.js'
 import { teamPermission } from './teams.js'
 import { maxImageBytes } from './media-store.js'
+import { googleAvatarUrl, readGoogleAvatar } from './google-avatar.js'
 import { hasCodeAccess } from './access-codes.js'
 
 export function createMediaRoutes({ models, database, authenticate, storage }) {
@@ -25,9 +26,13 @@ export function createMediaRoutes({ models, database, authenticate, storage }) {
   for (const [route, Model, legacyField, mediaField, filter, canEdit, isPublic] of entries) {
     const endpoint = id => '/api/v1' + route.replace(':resourceId', id)
     router.get(route, optionalAuth(authenticate), async (req, res) => {
-      if (!storage) missing('Image')
       const resource = await Model.findOne({ _id: id(req.params.resourceId), ...filter }).lean()
       const image = resource?.[mediaField] || resource?.[legacyField]
+      if (!image && mediaField === 'avatarMedia' && googleAvatarUrl(resource?.avatarUrl)) {
+        const { type, bytes } = await readGoogleAvatar(resource.avatarUrl)
+        return res.set('Cache-Control', 'public, max-age=300').type(type).send(bytes)
+      }
+      if (!storage) missing('Image')
       if (!image || (!isPublic(resource) && (!req.auth || (!await canEdit(req.auth.user, resource) && !(mediaField === 'bannerMedia' && await hasCodeAccess(models, resource, req.auth.user)))))) missing('Image')
       const content = await storage.read(image)
       if (content.redirect) return res.set('Cache-Control', 'no-store').redirect(302, content.redirect)

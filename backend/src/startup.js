@@ -15,6 +15,7 @@ import { createTournamentRoutes } from './competition/tournaments.js'
 import { registrationModel } from './competition/registration-model.js'
 import { createRegistrationRoutes } from './competition/registrations.js'
 import { createMediaRoutes } from './competition/media.js'
+import { avatarForUser } from './competition/google-avatar.js'
 import { createLocalMedia } from './competition/media-store.js'
 import { createCloudinaryMedia, mediaProvider } from './competition/cloudinary-media.js'
 import { matchModels } from './matches/models.js'
@@ -57,7 +58,7 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
     api.get('/users/:userId/profile', async (req, res) => {
       const user = await models.User.findOne({ _id: id(req.params.userId), status: 'active' }, 'fullName avatarUrl').lean()
       if (!user) missing('Player profile')
-      respond(res, { id: String(user._id), fullName: user.fullName, avatarUrl: user.avatarUrl })
+      respond(res, { id: String(user._id), fullName: user.fullName, avatarUrl: avatarForUser(user) })
     })
     api.use(accessCodes.router)
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, models, accessCodes, authenticate: auth.authenticate, database, notify, changed }))

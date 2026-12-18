@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, Feedback, Input } from '../components'
 import { roles } from './roles'
+import { Avatar } from './Avatar'
 
 export function AccountLayout({ user, signOut, live }) {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => { document.scrollingElement?.scrollTo?.(0, 0) }, [pathname])
   return (
     <div className="account-theme account-workspace">
       <a className="skip" href="#main">Skip to content</a>
@@ -23,21 +26,23 @@ export function AccountLayout({ user, signOut, live }) {
           <NavLink onClick={() => setMenu(false)} to="/registrations">My registrations</NavLink>
           <NavLink onClick={() => setMenu(false)} to="/notifications">Notifications</NavLink>
           {live && <NavLink onClick={() => setMenu(false)} to="/reports">My reports</NavLink>}
-          <Link to="/announcements">Announcements</Link>
-          <Link to="/fixtures">Fixtures</Link>
-          <Link to="/matches">Match centre</Link>
+          <NavLink onClick={() => setMenu(false)} to="/announcements">Announcements</NavLink>
+          <NavLink onClick={() => setMenu(false)} to="/fixtures">Fixtures</NavLink>
+          <NavLink onClick={() => setMenu(false)} to="/matches">Match centre</NavLink>
           {user.role === 'organizer' && <NavLink onClick={() => setMenu(false)} to="/organizer">Organizer</NavLink>}
           {user.role === 'admin' && <NavLink onClick={() => setMenu(false)} to="/admin">Administration</NavLink>}
-          <Link to="/tournaments">Explore tournaments</Link>
+          <NavLink onClick={() => setMenu(false)} to="/tournaments">Explore tournaments</NavLink>
         </nav>
         <div className="account-sidebar-footer">
-          <strong>{user.name}</strong>
-          <p>{roles[user.role]}</p>
+          <div className="account-sidebar-identity">
+            <Avatar src={user.avatar} name={user.name} className="sidebar-avatar" />
+            <div><strong>{user.name}</strong><p>{roles[user.role]}</p></div>
+          </div>
           <Button secondary onClick={async () => { try { await signOut() } finally { navigate('/login') } }}>Sign out</Button>
         </div>
       </aside>
       <div className="account-content">
-        <header><span>{roles[user.role]}</span><Badge>{live ? "SIGNED IN" : "DEMO SESSION"}</Badge></header>
+        <header><span>{roles[user.role]}</span>{!live && <Badge>DEMO SESSION</Badge>}</header>
         <main id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>
@@ -60,7 +65,7 @@ export function Profile({ user }) {
     <div className="account-page">
       <h1>My profile</h1>
       <Card className="profile-summary">
-        {user.avatar ? <img className="avatar" alt="" src={user.avatar} /> : <span className="avatar" aria-hidden="true">{user.name.slice(0, 2).toUpperCase()}</span>}
+        <Avatar src={user.avatar} name={user.name} />
         <div><Badge>{roles[user.role]}</Badge><h2>{user.name}</h2><p>{user.location || 'Location not set'}</p></div>
         <Link className="button" to="/profile/edit">Edit profile</Link>
       </Card>
