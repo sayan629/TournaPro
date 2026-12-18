@@ -10,9 +10,10 @@ import { LiveProfileEdit, LiveSettings } from './profile'
 import { LiveTeams, LiveTeamEditor, LiveTeamDetails } from './teams'
 import { LiveOrganizer, LiveWizard, LiveManaged, LiveRegister, LiveRegistrations } from './tournaments'
 import { LiveCompetitionIndex, LiveMatch } from './matches'
+import { LiveAdminLayout, LiveAdmin, LiveNotifications, LiveDashboard, LiveReports } from './admin'
 
 function Pending() {
-  return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
+  return <div className="account-page"><Card><h1>Page not found</h1><p>Use the navigation to open a TournaPro workspace.</p></Card></div>
 }
 
 export default function LiveApp() {
@@ -45,6 +46,13 @@ export default function LiveApp() {
         <Route path="/organizer/tournaments/:slug/edit" element={user?.role === 'organizer' ? <LiveWizard session={session} /> : <Navigate to="/dashboard" replace />} />
         <Route path="/organizer/tournaments/:slug" element={user?.role === 'organizer' ? <LiveManaged session={session} /> : <Navigate to="/dashboard" replace />} />
         <Route path="/organizer/tournaments/:slug/registrations" element={user?.role === 'organizer' ? <LiveRegistrations review session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={user && <LiveDashboard session={session} />} />
+        <Route path="/reports" element={user && <LiveReports session={session} />} />
+        <Route path="/notifications" element={user && <LiveNotifications session={session} />} />
+        <Route path="/admin" element={user?.role === 'admin' ? <LiveAdminLayout /> : <Navigate to="/dashboard" replace />}>
+          <Route index element={<LiveAdmin session={session} />} />
+          {["users","teams","tournaments","reports","audit"].map(section => <Route key={section} path={section} element={<LiveAdmin key={section} session={session} section={section} />} />)}
+        </Route>
         <Route path="/profile" element={user && <Profile user={user} />} />
         <Route path="/profile/edit" element={user && <LiveProfileEdit session={session} />} />
         <Route path="/settings" element={user && <LiveSettings session={session} />} />
