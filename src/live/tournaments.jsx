@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, Feedback, Input, Table } from '../components'
 import { request } from '../api'
 import { TournamentManagement, TournamentWizard } from '../management/TournamentManagement'
@@ -41,12 +41,13 @@ export function LiveOrganizer({ session }) {
 export function LiveWizard({ session }) {
   const { slug } = useParams()
   const result = useResource(slug ? '/tournaments/' + slug : null,session.token)
+  const navigate = useNavigate()
   async function save(draft, action) {
     const event = result.data
     const saved = await request(event ? '/tournaments/' + event._id : '/tournaments', {method:event ? 'PUT':'POST',token:session.token,body:payload(draft)})
     if (action === 'publish') {
       try { await request('/tournaments/' + saved._id + '/publish',{method:'POST',token:session.token,body:{}}) }
-      catch (error) { throw new Error('Draft saved. Publication failed: ' + error.message + '. Open the saved draft in tournament management.') }
+      catch (error) { navigate('/organizer/tournaments/' + saved.slug, { state: { error: 'Draft saved. Publication failed: ' + error.message } }); return { navigated: true } }
     }
   }
   if (slug) return <Resource result={result}>{event => event.owner === session.user.id && event.status === 'draft' ? <TournamentWizard live user={session.user} events={[toView(event,session.user)]} saveEvent={save} /> : <Feedback error>Only your drafts can be edited.</Feedback>}</Resource>
@@ -60,7 +61,8 @@ const transitions = {
 export function LiveManaged({ session }) {
   const { slug } = useParams()
   const result = useResource('/tournaments/' + slug,session.token)
-  return <Resource result={result}>{event => event.owner === session.user.id ? <Managed event={event} token={session.token} reload={result.reload} /> : <Feedback error>You do not manage this tournament.</Feedback>}</Resource>
+  const { state } = useLocation()
+  return <>{state?.error && <Feedback error>{state.error}</Feedback>}<Resource result={result}>{event => event.owner === session.user.id ? <Managed event={event} token={session.token} reload={result.reload} /> : <Feedback error>You do not manage this tournament.</Feedback>}</Resource></>
 }
 function Managed({ event, token, reload }) {
   const [error,setError]=useState(''), [notice,setNotice]=useState(''), [busy,setBusy]=useState(false), [file,setFile]=useState(null), [progress,setProgress]=useState(null)
@@ -85,7 +87,7 @@ export function LiveRegister({ session }) {
   const navigate=useNavigate()
   const [error,setError]=useState(''),[busy,setBusy]=useState(false)
   return <div className="account-page"><Resource result={result}>{event=><Card><h1>Register for {event.name}</h1><p>{title(event.entryType)} entry · {event.sport}</p><form className="account-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await request('/tournaments/'+event._id+'/registrations',{method:'POST',token:session.token,body:Object.fromEntries(new FormData(e.currentTarget))});navigate('/registrations')}catch(error){setError(error.message)}finally{setBusy(false)}}}>
-    {event.entryType==='team'&&<Resource result={teams}>{data=><label className="field">Team<select name="teamId" required><option value="">Choose a team</option>{data.items.filter(team=>team.sport===event.sport).map(team=><option key={team._id} value={team._id}>{team.name}</option>)}</select></label>}</Resource>}
+    {event.entryType==='team'&&<Resource result={teams}>{data=><label className="field">Team<select name="teamId" required><option value="">Choose a team</option>{data.items.filter(team=>team.sport===event.sport&&team.membershipRole==='manager').map(team=><option key={team._id} value={team._id}>{team.name}</option>)}</select></label>}</Resource>}
     {event.entryType==='pair'&&<Input id="partner-id" name="partnerId" label="Partner account ID" required pattern="[a-fA-F0-9]{24}"/>}
     <label className="field">Note<textarea name="note" maxLength={600}/></label>{error&&<Feedback error>{error}</Feedback>}<Button disabled={busy}>Submit registration</Button></form></Card>}</Resource></div>
 }

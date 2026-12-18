@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, Feedback, Input, Badge } from '../components'
 import { sports } from '../discovery/tournaments'
 import { request } from '../api'
@@ -80,15 +80,16 @@ function TeamEditor({ session, team }) {
 }
 export function LiveTeamDetails({ session }) {
   const { id } = useParams()
+  const { state } = useLocation()
   const team = useResource('/teams/' + id, session.token)
   const roster = useResource('/teams/' + id + '/roster?limit=100', session.token)
   const queue = useResource('/teams/' + id + '/membership?limit=100', session.token)
   const action = useAction(session.token, () => { team.reload(); roster.reload(); queue.reload() })
   const navigate = useNavigate()
-  return <div className="account-page"><Link to="/teams">Back to teams</Link><Resource result={team}>{data => {
+  return <div className="account-page"><Link to="/teams">Back to teams</Link>{state?.error && <Feedback error>{state.error}</Feedback>}<Resource result={team}>{data => {
     const manager = data.owner === session.user.id || session.user.role === 'admin' || roster.data?.items.some(row => row.user === session.user.id && row.role === 'manager')
     return <><TeamCard team={data}>{manager && <div className="account-actions"><Link className="button" to={'/teams/' + id + '/edit'}>Edit team</Link>{(data.owner === session.user.id || session.user.role === 'admin') && <Button secondary disabled={action.busy} onClick={async () => { if (window.confirm('Deactivate this team?') && (await action.act('/teams/' + id, 'DELETE')).ok) navigate('/teams') }}>Deactivate team</Button>}</div>}</TeamCard>
-    <ActionStatus action={action} /><Card><h2>Roster</h2><Resource result={roster}>{rows => rows.items.map(row => <div className="management-row" key={row._id}><div><strong>{row.user}</strong><p>{row.position || row.role}</p></div>{manager && row.user !== data.owner && <div className="account-actions"><Button secondary disabled={action.busy} onClick={() => action.act('/teams/' + id + '/members/' + row.user, 'PATCH', {role: row.role === 'manager' ? 'member' : 'manager'})}>{row.role === 'manager' ? 'Demote' : 'Promote'}</Button><Button secondary disabled={action.busy} onClick={() => window.confirm('Remove this member?') && action.act('/teams/' + id + '/members/' + row.user, 'DELETE')}>Remove</Button></div>}</div>)}</Resource></Card>
+    <ActionStatus action={action} /><Card><h2>Roster</h2><Resource result={roster}>{rows => rows.items.map(row => <div className="management-row" key={row._id}><div><strong>{row.name || row.user}</strong><p>{row.position || row.role}</p></div>{manager && row.user !== data.owner && <div className="account-actions"><Button secondary disabled={action.busy} onClick={() => action.act('/teams/' + id + '/members/' + row.user, 'PATCH', {role: row.role === 'manager' ? 'member' : 'manager'})}>{row.role === 'manager' ? 'Demote' : 'Promote'}</Button><Button secondary disabled={action.busy} onClick={() => window.confirm('Remove this member?') && action.act('/teams/' + id + '/members/' + row.user, 'DELETE')}>Remove</Button></div>}</div>)}</Resource></Card>
     {manager && <Card><h2>Add or invite a player</h2><form className="account-form" onSubmit={e => { e.preventDefault(); const fields = new FormData(e.currentTarget); const invite = fields.get('action') === 'invite'; action.act('/teams/' + id + (invite ? '/invitations' : '/members'), 'POST', {userId: fields.get('userId'), ...(!invite && { position: fields.get('position') })}) }}>
     <Input id="user-id" name="userId" label="Player account ID" required pattern="[a-fA-F0-9]{24}" /><Input id="position" name="position" label="Position" maxLength={80} /><label className="field">Action<select name="action"><option value="invite">Send invitation</option><option value="add">Add to roster</option></select></label><Button disabled={action.busy}>Submit</Button></form></Card>}
     <Card><h2>Membership activity</h2><Resource result={queue}>{rows => rows.items.map(item => <div className="management-row" key={item._id}><div><strong>{item.user}</strong><p>{item.kind} · {item.status}</p></div>{item.status === 'pending' && ((manager && item.kind === 'request') || (item.user === session.user.id && item.kind === 'invitation')) && <div className="account-actions">{['accepted','rejected'].map(status => <Button key={status} disabled={action.busy} onClick={() => action.act('/teams/' + id + '/membership/' + item._id + '/decision', 'POST', {status})}>{status === 'accepted' ? 'Accept' : 'Reject'}</Button>)}</div>}</div>)}</Resource></Card></>

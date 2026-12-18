@@ -154,7 +154,7 @@ try {
     const name='Browser '+sport+' Match'
     // Seed approved participants in the isolated namespace to exercise score entry independently.
     const tournament=await database.models.Tournament.create({name,slug:'browser-'+sport.toLowerCase(),sport,format:'round_robin',entryType:'individual',visibility:'public',status:'registration_closed',capacity:2,opens:date(-86400000),closes:date(-3600000),start:date(-1000),end:date(86400000),location:'Pune',venue:'Test venue',timezone:'UTC',description:'Isolated browser match',config:settings,owner:owner.id})
-    const entries=await database.models.TournamentRegistration.create([playerId,opponent.id].map(id=>({tournament:tournament._id,entryType:'individual',applicant:id,participantUsers:[id],status:'approved'})))
+    await database.models.TournamentRegistration.create([playerId,opponent.id].map(id=>({tournament:tournament._id,entryType:'individual',applicant:id,participantUsers:[id],status:'approved'})))
     await api('/tournaments/'+tournament._id+'/fixtures/generate','POST',owner.token,{})
     const match=(await api('/tournaments/'+tournament._id+'/fixtures')).items[0]
     matchIds.push(match._id)
@@ -218,5 +218,3 @@ try {
   if(server)await server.close()
   else await database?.destroy().catch(()=>{})
 }
-
-

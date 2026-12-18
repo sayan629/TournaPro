@@ -30,6 +30,21 @@ export function useSession() {
     return () => controller.abort()
   }, [token])
 
+  useEffect(() => {
+    if (!token) return
+    try {
+      const encoded = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
+      const { exp } = JSON.parse(atob(encoded))
+      if (!Number.isFinite(exp)) return
+      const timer = window.setTimeout(() => {
+        if (sessionStorage.getItem(sessionKey) !== token) return
+        sessionStorage.removeItem(sessionKey)
+        window.dispatchEvent(new Event('tournapro:expired'))
+      }, Math.max(0, exp * 1000 - Date.now()))
+      return () => window.clearTimeout(timer)
+    } catch { /* The backend validates malformed credentials during restoration. */ }
+  }, [token])
+
   async function signIn({ email, password, name }, registration) {
     if (registration) await request('/auth/register', { method: 'POST', body: { email, password, fullName: name } })
     const result = await request('/auth/login', { method: 'POST', body: { email, password } })

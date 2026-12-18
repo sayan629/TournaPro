@@ -82,9 +82,11 @@ export function createTeamRoutes({ connection, models, authenticate }) {
   })
 
   router.get('/mine', authenticate, async (req, res) => {
-    const memberships = await TeamMembership.find({ user: uid(req) }, 'team').lean()
-    respond(res, await list(Team, { active: true, _id: { $in: memberships.map(item => item.team) } },
-      paging(req.query), undefined, publicTeam))
+    const memberships = await TeamMembership.find({ user: uid(req) }, 'team role').lean()
+    const result = await list(Team, { active: true, _id: { $in: memberships.map(item => item.team) } },
+      paging(req.query), undefined, publicTeam)
+    const roles = new Map(memberships.map(item => [String(item.team), item.role]))
+    respond(res, { ...result, items: result.items.map(team => ({ ...team, membershipRole: roles.get(String(team._id)) })) })
   })
 
   router.get('/inbox', authenticate, async (req, res) =>
@@ -122,7 +124,10 @@ export function createTeamRoutes({ connection, models, authenticate }) {
     if (!team) missing('Team')
     if (!await teamPermission(models, req.auth.user, team) &&
         !await TeamMembership.exists({ team: team._id, user: uid(req) })) forbidden()
-    respond(res, await list(TeamMembership, { team: team._id }, paging(req.query)))
+    const result = await list(TeamMembership, { team: team._id }, paging(req.query))
+    const users = await User.find({ _id: { $in: result.items.map(item => item.user) } }, 'fullName').lean()
+    const names = new Map(users.map(user => [String(user._id), user.fullName]))
+    respond(res, { ...result, items: result.items.map(item => ({ ...item, name: names.get(String(item.user)) || 'Unavailable player' })) })
   })
 
   router.post('/:teamId/members', authenticate, async (req, res) => {

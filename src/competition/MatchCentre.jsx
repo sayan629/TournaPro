@@ -38,11 +38,12 @@ function BadmintonScore({ fixture, score }) {
 
 function BasketballScore({ fixture, event, score }) {
   const { periods } = scoreSettings(event)
-  const rows = [...scorePairs(score, 'p', periods), ...scorePairs(score, 'o', 1)]
-  const totals = basketballTotals(score, periods)
+  const overtimeCount = Math.max(1, event.config?.recordedOvertime || 1)
+  const rows = [...scorePairs(score, 'p', periods), ...scorePairs(score, 'o', overtimeCount)]
+  const totals = overtimeCount === 1 ? basketballTotals(score, periods) : [0, 1].map(side => rows.reduce((total, row) => total + (row[side] || 0), 0))
   return <div className="basketball-score">
     <TeamTiles sides={fixture.sides} values={totals} captions={['Total points', 'Total points']} />
-    <div className="competition-table"><Table columns={['Team', ...Array.from({ length: periods }, (_, index) => 'P' + (index + 1)), 'OT']}
+    <div className="competition-table"><Table columns={['Team', ...Array.from({ length: periods }, (_, index) => 'P' + (index + 1)), ...Array.from({length:overtimeCount}, (_, index) => overtimeCount === 1 ? 'OT' : 'OT' + (index + 1))]}
       rows={fixture.sides.map((side, index) => [side, ...rows.map(row => row[index] ?? '—')])} /></div>
   </div>
 }

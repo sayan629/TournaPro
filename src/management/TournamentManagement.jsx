@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, Feedback, Input, Table } from '../components'
 import { displayDate, sports } from '../discovery/tournaments'
@@ -8,7 +8,8 @@ import { configDefaults, configurationIssue, draftDefaults, formats, publishStat
 const steps = ['Basic information', 'Competition', 'Registration', 'Schedule', 'Review']
 
 function Select({ label, value, options, change }) {
-  return <label className="field">{label}<select value={value} onChange={event => change(event.target.value)}>
+  const id = useId()
+  return <label className="field" htmlFor={id}>{label}<select id={id} aria-label={label} value={value} onChange={event => change(event.target.value)}>
     {options.map(option => <option key={option}>{option}</option>)}
   </select></label>
 }
@@ -74,7 +75,7 @@ function Wizard({ event, user, saveEvent, live }) {
     }
     if (live) {
       setBusy(true)
-      try { await saveEvent(payload, action) }
+      try { if ((await saveEvent(payload, action))?.navigated) return }
       catch (error) { setError(error.message); setBusy(false); return }
     } else saveEvent(payload)
     navigate('/organizer/tournaments/' + slug)
@@ -106,8 +107,8 @@ function Wizard({ event, user, saveEvent, live }) {
         {step === 2 && <>
           <div className="management-fields">
             {field('capacity', 'Entry capacity', { type: 'number', min: 2, max: 256 })}
-            {field('opens', 'Registration opens', { type: 'date' })}
-            {field('closes', 'Registration closes', { type: 'date' })}
+            {field('opens', live ? 'Registration opens (UTC)' : 'Registration opens', { type: 'date' })}
+            {field('closes', live ? 'Registration closes (UTC)' : 'Registration closes', { type: 'date' })}
             {draft.entryType === 'Team' && <>
               {field('minRoster', 'Minimum roster size', { type: 'number', min: 1, max: 100 })}
               {field('maxRoster', 'Maximum roster size', { type: 'number', min: 1, max: 100 })}
@@ -118,8 +119,8 @@ function Wizard({ event, user, saveEvent, live }) {
         {step === 3 && <div className="management-fields">
           {field('location', 'City or online region', { maxLength: 80 })}
           {field('venue', 'Venue or online platform', { maxLength: 100 })}
-          {field('start', 'Tournament starts', { type: 'date' })}
-          {field('end', 'Tournament ends', { type: 'date' })}
+          {field('start', live ? 'Tournament starts (UTC)' : 'Tournament starts', { type: 'date' })}
+          {field('end', live ? 'Tournament ends (UTC)' : 'Tournament ends', { type: 'date' })}
           <Select label="Timezone" value={draft.timezone} options={['Asia/Kolkata', 'Europe/London', 'America/New_York', 'UTC']} change={set('timezone')} />
         </div>}
         {step === 4 && <><p>{draft.name} · {draft.description}</p><TournamentConfig event={draft} /></>}
