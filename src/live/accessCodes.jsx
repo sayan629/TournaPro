@@ -1,3 +1,4 @@
+import { useConfirm } from '../premium/confirmContext'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
@@ -29,11 +30,12 @@ export function JoinTournament({ session }) {
 }
 
 export function TournamentCode({ event, token }) {
+  const confirm = useConfirm()
   const base = '/tournaments/' + event._id + '/access-code'
   const result = useResource(base, token)
   const [message, setMessage] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   async function change(action) {
-    if (!window.confirm(action === 'revoke' ? 'Revoke the code and its access grants?' : 'Generate a new code? Existing code grants will be revoked.')) return
+    if (!await confirm(action === 'revoke' ? 'Revoke the code and its access grants?' : 'Generate a new code? Existing code grants will be revoked.')) return
     setBusy(true); setError(''); setMessage('')
     try { await request(base, { method: 'POST', token, body: { action } }); result.reload(); setMessage('Tournament code updated.') }
     catch (error) { setError(error.message) }

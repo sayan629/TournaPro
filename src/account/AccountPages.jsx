@@ -3,12 +3,16 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { Badge, Button, Card, Feedback, Input } from '../components'
 import { roles } from './roles'
 import { Avatar } from './Avatar'
+import { WorkspaceTools } from './WorkspaceTools'
+import { workspaceLinks } from './workspaceLinks'
 
-export function AccountLayout({ user, signOut, live }) {
+export function AccountLayout({ user, signOut, live, token }) {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
   const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem('tournapro.sidebarCollapsed') === 'true')
   const { pathname } = useLocation()
+  const links = workspaceLinks(user.role, live)
+  const currentPage = links.find(([path]) => pathname === path || pathname.startsWith(path + '/'))?.[1] || 'Workspace'
   useEffect(() => { document.scrollingElement?.scrollTo?.(0, 0) }, [pathname])
   function toggleSidebar() {
     const next = !collapsed
@@ -18,26 +22,27 @@ export function AccountLayout({ user, signOut, live }) {
   return (
     <div className={`account-theme account-workspace${collapsed ? ' sidebar-collapsed' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
-      <div className="account-mobile">
-        <Link to="/">TournaPro</Link>
-        <Button secondary aria-expanded={menu} aria-controls="account-nav" onClick={() => setMenu(!menu)}>{menu ? 'Close menu' : 'Menu'}</Button>
-      </div>
+      <header className="account-topbar">
+        <div className="account-topbar-brand">
+          <Link className="account-brand" to="/"><img src="/logo.png" alt="" width="48" height="32" /> TournaPro</Link>
+          <button type="button" className="account-topbar-toggle desktop-sidebar-toggle"
+            aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} aria-expanded={!collapsed}
+            aria-controls="account-nav" onClick={toggleSidebar}>
+            <SidebarIcon />
+          </button>
+          <button type="button" className="account-topbar-toggle mobile-sidebar-toggle"
+            aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu}
+            aria-controls="account-nav" onClick={() => setMenu(!menu)}>
+            <SidebarIcon />
+          </button>
+        </div>
+        <span className="account-topbar-role">{roles[user.role]}</span>
+        <WorkspaceTools user={user} signOut={signOut} live={live} token={token} links={links} />
+        {!live && <Badge>DEMO SESSION</Badge>}
+      </header>
       <aside id="account-nav" className={menu ? 'account-sidebar is-open' : 'account-sidebar'}>
-        <Link className="account-brand" to="/"><img src="/logo.png" alt="" width="48" height="32" /> TournaPro</Link>
         <nav aria-label="Account navigation">
-          <NavLink onClick={() => setMenu(false)} to="/dashboard">Dashboard</NavLink>
-          <NavLink onClick={() => setMenu(false)} end to="/profile">My profile</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/settings">Settings</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/teams">My teams</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/registrations">My registrations</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/notifications">Notifications</NavLink>
-          {live && <NavLink onClick={() => setMenu(false)} to="/reports">My reports</NavLink>}
-          <NavLink onClick={() => setMenu(false)} to="/announcements">Announcements</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/fixtures">Fixtures</NavLink>
-          <NavLink onClick={() => setMenu(false)} to="/matches">Match centre</NavLink>
-          {user.role === 'organizer' && <NavLink onClick={() => setMenu(false)} to="/organizer">Organizer</NavLink>}
-          {user.role === 'admin' && <NavLink onClick={() => setMenu(false)} to="/admin">Administration</NavLink>}
-          <NavLink onClick={() => setMenu(false)} to="/tournaments">Explore tournaments</NavLink>
+          {links.map(([path, label]) => <NavLink key={path} onClick={() => setMenu(false)} end={path === '/profile'} to={path}>{label}</NavLink>)}
         </nav>
         <div className="account-sidebar-footer">
           <div className="account-sidebar-identity">
@@ -48,19 +53,18 @@ export function AccountLayout({ user, signOut, live }) {
         </div>
       </aside>
       <div className="account-content">
-        <header>
-          <div className="account-header-start">
-            <button className="button animate-pop secondary account-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="account-nav" onClick={toggleSidebar}>
-              <span aria-hidden="true">☰</span>{collapsed ? 'Show sidebar' : 'Hide sidebar'}
-            </button>
-            <span>{roles[user.role]}</span>
-          </div>
-          {!live && <Badge>DEMO SESSION</Badge>}
-        </header>
+        <nav className="workspace-breadcrumb" aria-label="Breadcrumb"><Link to="/dashboard">Workspace</Link><span aria-hidden="true">/</span><span aria-current="page">{currentPage}</span></nav>
         <main id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>
   )
+}
+
+function SidebarIcon() {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />
+  </svg>
 }
 
 export function Dashboard({ user }) {

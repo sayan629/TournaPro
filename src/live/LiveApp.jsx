@@ -26,7 +26,7 @@ export default function LiveApp() {
       <Route element={<PublicLayout user={user} live />}>
         <Route index element={<LiveLanding user={user} />} />
       </Route>
-      <Route element={user ? <AccountLayout user={user} signOut={signOut} live /> : <PublicLayout live />}>
+      <Route element={user ? <AccountLayout user={user} signOut={signOut} token={session.token} live /> : <PublicLayout live />}>
         <Route path="/tournaments" element={<LiveDiscovery />} />
         <Route path="/tournaments/:slug" element={<LiveTournament token={session.token} user={user} />} />
         <Route path="/team/:id" element={<PublicTeam user={user} />} />

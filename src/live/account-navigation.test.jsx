@@ -26,7 +26,7 @@ test('authenticated competition navigation retains the same account sidebar', as
   expect(sessionStorage.getItem('tournapro.sidebarCollapsed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
   expect(document.querySelector('.account-workspace')).not.toHaveClass('sidebar-collapsed')
-  expect(screen.getByRole('img', { name: 'Test Player profile photo' })).toHaveAttribute('src', user.avatarUrl)
+  expect(within(screen.getByRole('button', { name: 'Profile menu' })).getByRole('img', { name: 'Test Player profile photo' })).toHaveAttribute('src', user.avatarUrl)
   expect(screen.queryByText('SIGNED IN')).toBeNull()
   for (const [link, heading] of [['Announcements','Announcements'],['Fixtures','Fixtures'],['Match centre','Match centre'],['Explore tournaments','Explore tournaments']]) {
     fireEvent.click(within(sidebar).getByRole('link', { name: link }))

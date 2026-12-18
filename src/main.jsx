@@ -4,5 +4,7 @@ import './global.css'
 import './animations.css'
 import App from './App.jsx'
 import LiveApp from './live/LiveApp.jsx'
+import './premium/premium.css'
+import { ConfirmProvider } from './premium/ConfirmProvider'
 import { demoMode } from './api.js'
-ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode>{demoMode ? <App /> : <LiveApp />}</React.StrictMode>)
+ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><ConfirmProvider>{demoMode ? <App /> : <LiveApp />}</ConfirmProvider></React.StrictMode>)

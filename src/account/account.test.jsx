@@ -31,7 +31,7 @@ test('registration validates email and confirmation, then opens a team manager s
 })
 test('guest profile access redirects to sign in', () => {
   open('/profile')
-  expect(screen.getByRole('heading', { name: 'Sign in to TournaPro' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
 })
 test('live registration accepts six characters and rejects five', async () => {
   const onSignIn = vi.fn().mockResolvedValue(undefined)

@@ -129,3 +129,49 @@
   .account-theme .auth-card { padding: 24px; }
 }
 @media (max-width: 479px) { .password-grid { grid-template-columns: 1fr; } }
+
+.account-workspace > .account-topbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 60px;
+  padding: 0 20px;
+  background: var(--recessed);
+  border-bottom: 1px solid var(--tp-border);
+}
+.account-topbar-brand { display: flex; align-items: center; gap: 8px; }
+.account-topbar-brand .account-brand { min-height: 40px; text-decoration: none; font-weight: 700; }
+.account-topbar-brand .account-brand img { object-fit: contain; mix-blend-mode: screen; }
+.account-topbar-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--tp-muted);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.account-topbar-toggle:hover { background: var(--raised); color: var(--color-text); }
+.account-topbar-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.account-topbar-role { color: var(--tp-muted); font-size: 13px; }
+.account-topbar-toggle.mobile-sidebar-toggle { display: none; }
+@media (min-width: 701px) {
+  .account-workspace > .account-sidebar { top: 60px; height: calc(100dvh - 60px); }
+}
+@media (max-width: 700px) {
+  .account-workspace > .account-topbar { padding-inline: 12px; }
+  .account-topbar-toggle.desktop-sidebar-toggle { display: none; }
+  .account-topbar-toggle.mobile-sidebar-toggle { display: inline-grid; }
+  .account-topbar-role { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-topbar-toggle { transition: none; }
+}

@@ -6,6 +6,7 @@ import { request } from '../api'
 import { Resource } from './resource'
 import { useResource } from './useResource'
 import { useRealtime } from './realtime'
+import { DataBars, MetricValue, PlayerInsights } from '../premium/Insights'
 
 const sections=['overview','users','teams','tournaments','reports','audit']
 const metricLabels={users:'Total users',activeUsers:'Active users',teams:'Active teams',tournaments:'Tournaments',registrations:'Registrations',matches:'Matches',openReports:'Open reports'}
@@ -21,7 +22,7 @@ export function LiveAdmin({session,section='overview'}){
     try{await request('/admin/'+section+'/'+selection._id+(['teams','tournaments'].includes(section)?'/moderation':''),{method:'PATCH',token:session.token,body});setSelection(null);setNotice('Moderation saved.');result.reload()}
     catch(error){setError(error.message)}finally{setBusy(false)}
   }
-  if(section==='overview')return <div className="account-page"><h1>Platform administration</h1><Resource result={result}>{data=><div className="admin-metrics">{Object.entries(data).map(([key,value])=><Card key={key}><p>{metricLabels[key] || key}</p><strong>{value}</strong></Card>)}</div>}</Resource><Card><h2>Audit history</h2><Link to="/admin/audit">Review platform activity</Link></Card></div>
+  if(section==='overview')return <div className="account-page"><h1>Platform administration</h1><Resource result={result}>{data=><><div className="admin-metrics">{Object.entries(data).map(([key,value])=><Card key={key}><p>{metricLabels[key] || key}</p><strong><MetricValue value={value} /></strong></Card>)}</div><DataBars title="Platform overview" description="Current platform counts." items={Object.entries(data).filter(([,value])=>typeof value==="number").map(([key,value])=>({label:metricLabels[key]||key,value}))} /></>}</Resource><Card><h2>Audit history</h2><Link to="/admin/audit">Review platform activity</Link></Card></div>
   return <div className="account-page"><h1>{section==='audit'?'Audit log':section[0].toUpperCase()+section.slice(1)+' management'}</h1>
     {searchable&&<Card><Input id="admin-search" label="Search" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}/></Card>}
     {error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}
@@ -50,7 +51,7 @@ export function LiveNotifications({session}){
 export function LiveDashboard({session}){
   const records=useResource('/registrations/me?limit=20',session.token)
   const teams=useResource('/teams/mine?limit=20',session.token)
-  return <div className="account-page player-dashboard"><h1>Welcome, {session.user.name}</h1><Card className="dashboard-welcome"><div><h2>Your tournament workspace</h2><p>Manage teams, follow registrations, and explore competitions.</p></div><Link className="button animate-pop" to="/tournaments">Browse tournaments</Link></Card><JoinTournament session={session} /><div className="management-grid"><Card className="dashboard-summary-card"><h2>My teams</h2><Resource result={teams}>{data=><strong>{data.total}</strong>}</Resource><Link to="/teams">View teams</Link></Card><Card className="dashboard-summary-card"><h2>My registrations</h2><Resource result={records}>{data=><strong>{data.total}</strong>}</Resource><Link to="/registrations">View registrations</Link></Card><Card className="dashboard-summary-card"><h2>Notifications</h2><Link to="/notifications">Open inbox</Link></Card></div></div>
+  return <div className="account-page player-dashboard"><h1>Welcome, {session.user.name}</h1><Card className="dashboard-welcome"><div><h2>Your tournament workspace</h2><p>Manage teams, follow registrations, and explore competitions.</p></div><Link className="button animate-pop" to="/tournaments">Browse tournaments</Link></Card><JoinTournament session={session} /><div className="management-grid"><Card className="dashboard-summary-card"><h2>My teams</h2><Resource result={teams}>{data=><strong><MetricValue value={data.total} /></strong>}</Resource><Link to="/teams">View teams</Link></Card><Card className="dashboard-summary-card"><h2>My registrations</h2><Resource result={records}>{data=><strong><MetricValue value={data.total} /></strong>}</Resource><Link to="/registrations">View registrations</Link></Card><Card className="dashboard-summary-card"><h2>Notifications</h2><Link to="/notifications">Open inbox</Link></Card></div><PlayerInsights records={records.data} token={session.token} /></div>
 }
 
 export function LiveReports({session}){

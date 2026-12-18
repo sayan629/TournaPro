@@ -1,3 +1,4 @@
+import { useConfirm } from '../premium/confirmContext'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, Feedback, Input, Table } from '../components'
@@ -10,6 +11,7 @@ import { useResource } from './useResource'
 import { ImagePicker } from './profile'
 import { uploadImage } from './media'
 import { TournamentCode } from './accessCodes'
+import { OrganizerInsights } from '../premium/Insights'
 
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout', swiss: 'Swiss' }
 const statuses = { draft:'Draft', upcoming:'Upcoming', registration_open:'Registration open', registration_closed:'Registration closed', ongoing:'Ongoing', completed:'Completed', cancelled:'Cancelled', suspended:'Suspended', archived:'Archived' }
@@ -37,7 +39,7 @@ function payload(draft) {
 }
 export function LiveOrganizer({ session }) {
   const result = useResource('/tournaments?mine=true&limit=100',session.token)
-  return <Resource result={result}>{data => <TournamentManagement user={session.user} events={data.items.map(event => toView(event,session.user))} />}</Resource>
+  return <Resource result={result}>{data => <div className="account-page"><OrganizerInsights events={data.items} /><TournamentManagement user={session.user} events={data.items.map(event => toView(event,session.user))} /></div>}</Resource>
 }
 export function LiveWizard({ session }) {
   const { slug } = useParams()
@@ -66,6 +68,7 @@ export function LiveManaged({ session }) {
   return <>{state?.error && <Feedback error>{state.error}</Feedback>}<Resource result={result}>{event => event.owner === session.user.id ? <Managed event={event} token={session.token} reload={result.reload} /> : <Feedback error>You do not manage this tournament.</Feedback>}</Resource></>
 }
 function Managed({ event, token, reload }) {
+  const confirm = useConfirm()
   const [error,setError]=useState(''), [notice,setNotice]=useState(''), [busy,setBusy]=useState(false), [file,setFile]=useState(null), [progress,setProgress]=useState(null)
   const base='/tournaments/'+event._id
   async function run(path,method,body) {
@@ -75,7 +78,7 @@ function Managed({ event, token, reload }) {
   }
   return <div className="account-page"><Link to="/organizer">Back to tournaments</Link><Card><h1>{event.name}</h1><p>{statuses[event.status]} · {event.sport} · {formats[event.format]}</p><p>{event.description}</p>
     <div className="account-actions">{event.status === 'draft' && <Link className="button animate-pop" to={'/organizer/tournaments/'+event.slug+'/edit'}>Edit draft</Link>}<Link className="button animate-pop secondary" to={'/organizer/tournaments/'+event.slug+'/registrations'}>Review registrations</Link><Link to={'/tournaments/'+event.slug}>View tournament</Link></div>
-    <h2>Lifecycle</h2><div className="account-actions">{(transitions[event.status]||[]).map(status => <Button key={status} disabled={busy} onClick={() => window.confirm('Change tournament to '+(statuses[status]||status)+'?') && run(base+(status==='publish'?'/publish':'/status'),status==='publish'?'POST':'PATCH',status==='publish'?{}:{status})}>{status==='publish'?'Publish':statuses[status]}</Button>)}</div>
+    <h2>Lifecycle</h2><div className="account-actions">{(transitions[event.status]||[]).map(status => <Button key={status} disabled={busy} onClick={async () => await confirm('Change tournament to '+(statuses[status]||status)+'?') && run(base+(status==='publish'?'/publish':'/status'),status==='publish'?'POST':'PATCH',status==='publish'?{}:{status})}>{status==='publish'?'Publish':statuses[status]}</Button>)}</div>
     {['registration_closed','ongoing'].includes(event.status) && !event.fixturesGeneratedAt && <Button disabled={busy} onClick={() => run(base+'/fixtures/generate','POST',{})}>Generate fixtures</Button>}
   </Card>{event.status !== "draft" && <TournamentCode event={event} token={token} />}<Card><h2>Tournament banner</h2><ImagePicker file={file} setFile={setFile} setError={setError}/>{progress!==null && <progress max="100" value={progress} aria-label="Upload progress"/>}<Button disabled={busy||!file} onClick={async()=>{setBusy(true);setError('');try{await uploadImage(base+'/banner',file,token,setProgress);setNotice('Banner uploaded.');setFile(null);reload()}catch(error){setError(error.message)}finally{setBusy(false);setProgress(null)}}}>Upload banner</Button></Card>
   <Card><h2>Publish announcement</h2><form className="account-form" onSubmit={e=>{e.preventDefault();run(base+'/announcements','POST',Object.fromEntries(new FormData(e.currentTarget)))}}><Input id="announcement-title" name="title" label="Title" required maxLength={120}/><label className="field">Announcement<textarea name="body" required maxLength={4000}/></label><Button disabled={busy}>Publish</Button></form></Card>
@@ -93,6 +96,7 @@ export function LiveRegister({ session }) {
     <label className="field">Note<textarea name="note" maxLength={600}/></label>{error&&<Feedback error>{error}</Feedback>}<Button disabled={busy}>Submit registration</Button></form></Card>}</Resource></div>
 }
 export function LiveRegistrations({ session, review = false }) {
+  const confirm = useConfirm()
   const { slug } = useParams()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
@@ -105,9 +109,9 @@ export function LiveRegistrations({ session, review = false }) {
   const [busy, setBusy] = useState(false)
 
   async function act(item, decision) {
-    const reason = decision === 'rejected' ? window.prompt('Reason for rejection') : undefined
+    const reason = decision === 'rejected' ? await confirm('Reject this registration?', 'Reason for rejection') : undefined
     if (decision === 'rejected' && !reason) return
-    if (decision === 'withdraw' && !window.confirm('Withdraw this registration?')) return
+    if (decision === 'withdraw' && !await confirm('Withdraw this registration?')) return
     setBusy(true)
     setError('')
     try {

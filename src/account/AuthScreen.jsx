@@ -4,6 +4,8 @@ import { Button, Card, Feedback, Input } from '../components'
 
 import { roles } from './roles'
 import { GoogleSignIn } from './GoogleSignIn'
+import { AuthBrand } from './AuthBrand'
+import './auth-neon.css'
 
 const copy = {
   login: ['Sign in to TournaPro', 'Access your tournaments, teams, and live match controls.', 'Sign in'],
@@ -99,14 +101,15 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
   }
 
   return (
-    <div className={'account-theme auth-screen' + (login || registration ? ' auth-screen--with-background' : '')}>
+    <div className={'account-theme auth-screen' + (login || registration ? ' auth-screen--neon' : '')}>
       <a className="skip" href="#main">Skip to content</a>
+      {(login || registration) && <AuthBrand />}
       <main id="main" tabIndex={-1} className="auth-main">
         <Card className="auth-card">
           <div className="auth-heading">
             <Link to="/" aria-label="TournaPro workspace"><img className="animate-float" src="/logo.png" alt="" width="60" height="40" /></Link>
-            <h1>{title}</h1>
-            <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
+            <h1>{login ? 'Welcome back' : registration ? 'Create your account' : title}</h1>
+            <p>{login ? description : live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
           {login && state?.accountDeleted && <Feedback>Your account has been deleted.</Feedback>}
           {!live && (login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
@@ -120,7 +123,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
             </label>
             <small id="account-type-help">Choose how you want to use TournaPro. Administrators are assigned separately.</small>
           </div>}
-          {live && (login || registration) && <><GoogleSignIn registrationRole={registration ? (role === 'manager' ? 'team_manager' : role) : undefined} /><p className="auth-footer">{login ? 'Or use your existing email and password' : 'Or register with email and password'}</p></>}
+          {live && (login || registration) && <><div className="auth-google"><GoogleSignIn registrationRole={registration ? (role === 'manager' ? 'team_manager' : role) : undefined} /></div><p className="auth-footer auth-divider"><span>{login ? 'Or use your email' : 'Or register with email'}</span></p></>}
           {sent ? (
             <div className="account-confirmation">
               <Feedback>{live ? serverMessage : reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, EmptyState, Feedback, Input, Table } from '../components'
+import { Badge, Button, Card, EmptyState, Feedback, Input, Table } from '../components'
 import { Landing } from '../discovery/Landing'
 import { TournamentCard } from '../discovery/TournamentCard'
 import { sports, displayDate } from '../discovery/tournaments'
@@ -8,6 +8,7 @@ import { Resource } from './resource'
 import { useResource } from './useResource'
 import { useRealtime } from './realtime'
 import { Avatar } from '../account/Avatar'
+import { TournamentBracket } from '../premium/TournamentBracket'
 
 const statusLabels = { registration_open: 'Registration open', registration_closed: 'Registration closed', upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', cancelled: 'Cancelled', draft: 'Draft', suspended: 'Suspended' }
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout', swiss: 'Swiss' }
@@ -110,16 +111,21 @@ function Participants({base, token, refresh}) {
 }
 
 function StandingsPanel({base, token, refresh, event}) {
+  const [group, setGroup] = useState('')
   const result = useResource(base + '/standings?limit=100', token, refresh)
   return <Card><h2>{event.entryType === 'team' ? 'Team standings' : 'Participant standings'}</h2>
     <Resource result={result}>{data => data.items.length ? <>
       <p>{data.tieBreak}</p>
+      {data.items.some(row => row.group) && <label className="field">Group
+        <select value={group} onChange={e => setGroup(e.target.value)}><option value="">All groups</option>
+          {[...new Set(data.items.map(row => row.group).filter(Boolean))].map(name => <option key={name}>{name}</option>)}
+        </select></label>}
       {event.sport === 'Chess' && data.champion && <p>Champion: {entryLabel(data.entries, data.champion)}</p>}
       {event.sport === 'Chess' ? <Table columns={['Rank','Player','Played','Won','Lost','Drawn','Points','Buchholz','Sonneborn-Berger','Win %']}
         rows={data.items.map(row => [row.rank, entryLabel(data.entries,row.participant),row.played,row.won,row.lost,row.drawn,row.points,
           row.metrics.buchholz,row.metrics.sonnebornBerger,row.metrics.winPercentage.toFixed(1)+'%'])} /> :
       <Table columns={['Group','Rank','Participant','Played','Won','Lost','Drawn','Points','For','Against','Difference','Qualification']}
-        rows={data.items.map(row => [row.group || 'League', row.rank, entryLabel(data.entries,row.participant),
+        rows={data.items.filter(row => !group || row.group === group).map(row => [row.group || 'League', row.rank, entryLabel(data.entries,row.participant),
           row.played,row.won,row.lost,row.drawn,row.points,row.metrics.for+' '+row.metrics.unit,
           row.metrics.against+' '+row.metrics.unit,row.metrics.difference ?? 'Unavailable',row.qualification])} />}
     </> : <EmptyState title="No standings yet">Confirmed results will populate this table.</EmptyState>}</Resource>
@@ -128,18 +134,9 @@ function StandingsPanel({base, token, refresh, event}) {
 
 function BracketPanel({base, token, refresh}) {
   const result = useResource(base + '/bracket?limit=100', token, refresh)
-  return <Card><h2>Knockout bracket</h2><Resource result={result}>{data => <>
-    {data.items.length ? <div className="bracket-scroll"><div className="live-bracket">
-      {[...new Set(data.items.map(item=>item.round))].map(round => <div className="bracket-round" key={round}>
-        <h3>{round === Math.max(...data.items.map(item=>item.round)) ? 'Final' : round === Math.max(...data.items.map(item=>item.round))-1 ? 'Semi-final' : round === Math.max(...data.items.map(item=>item.round))-2 ? 'Quarter-final' : 'Round '+round}</h3>
-        {data.items.filter(item=>item.round===round).map(item => <Card key={item._id}>
-          <Link to={'/matches/'+item._id}>{item.sides.map(id=>entryLabel(data.entries,id)).join(' vs ')}</Link>
-          <p>{item.status}</p>{item.winner && <p>Winner: {entryLabel(data.entries,item.winner)}</p>}
-        </Card>)}
-      </div>)}
-    </div></div> : <p>No knockout fixtures.</p>}
-    {data.champion && <p>Champion: {entryLabel(data.entries,data.champion)}</p>}
-  </>}</Resource></Card>
+  return <Card><h2>Knockout bracket</h2><Resource result={result}>{data =>
+    data.items.length ? <TournamentBracket data={data} /> : <p>No knockout fixtures.</p>
+  }</Resource></Card>
 }
 
 function StatisticsPanel({base, token, refresh, event}) {
@@ -192,9 +189,10 @@ export function Competition({ event, token, section='all' }) {
 export function PublicTeam({ user }) {
   const { id } = useParams()
   const result = useResource('/teams/' + id)
-  return <div className="public-wrap public-section"><Resource result={result}>{team => <Card>
-    {(team.logoKey || team.logoMedia) && <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" />}
-    <h1>{team.name}</h1><p>{team.sport} · {team.location}</p><p>{team.description}</p>
+  return <div className="public-wrap public-section"><Resource result={result}>{team => <Card className="identity-card">
+    <div className="identity-heading">{(team.logoKey || team.logoMedia) ? <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" /> :
+      <span className="identity-mark" aria-hidden="true">{team.name.slice(0, 2).toUpperCase()}</span>}
+      <div><Badge>{team.sport}</Badge><h1>{team.name}</h1></div></div><p>{team.location}</p><p>{team.description}</p>
     <div className="account-actions">{user && <Link className="button animate-pop" to={'/teams/'+id}>View membership</Link>}{user && <Link to={"/reports?targetType=team&targetId="+id}>Report team</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }
@@ -202,9 +200,9 @@ export function PublicTeam({ user }) {
 export function PublicPlayer({ user }) {
   const { id } = useParams()
   const result = useResource('/users/'+id+'/profile')
-  return <div className="public-wrap public-section"><Resource result={result}>{player => <Card>
-    <Avatar src={player.avatarUrl} name={player.fullName} />
-    <h1>{player.fullName}</h1><p>TournaPro member</p>
+  return <div className="public-wrap public-section"><Resource result={result}>{player => <Card className="identity-card">
+    <div className="identity-heading"><Avatar src={player.avatarUrl} name={player.fullName} />
+      <div><Badge>TournaPro member</Badge><h1>{player.fullName}</h1></div></div>
     <div className="account-actions">{user?.id===id && <Link className="button animate-pop" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }
