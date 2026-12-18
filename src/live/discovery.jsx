@@ -62,7 +62,7 @@ export function LiveTournament({ token, user }) {
   return <div className="public-wrap public-section"><Resource result={result}>{event => <><div className="page-heading"><div><h1>{event.name}</h1><p>{event.sport} · {formats[event.format]} · {statusLabels[event.status]}</p></div><Link className="button secondary" to="/tournaments">All tournaments</Link></div>
     <Card>{eventView(event).image && event.visibility === 'public' && <img className="detail-banner" src={eventView(event).image} alt="" />}<p>{event.description}</p><OrganizerName id={event.owner} /><p>{event.entryType} · {event.capacity} entry places · {event.timezone}</p><p>{event.venue} · {event.location}</p><p>{displayDate(event.start)} – {displayDate(event.end)}</p><p>Registration closes {displayDate(event.closes)}</p><p>{event.rules}</p>
       <div className="account-actions">{user && <Link to={"/reports?targetType=tournament&targetId="+event._id}>Report tournament</Link>}<Button secondary onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShare('Tournament link copied.') } catch { setShare('Copy the link from your address bar.') } }}>Share tournament</Button>
-      {event.visibility === 'public' && event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) >= new Date() && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
+      {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) > new Date() && (user || event.visibility === 'public') && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
     <Competition event={event} token={token} /></>}</Resource></div>
 }
 
@@ -139,15 +139,23 @@ function BracketPanel({base, token, refresh}) {
 }
 
 function StatisticsPanel({base, token, refresh, event}) {
-  const fixtures = useResource(base + '/fixtures?limit=1', token, refresh)
-  const completed = useResource(base + '/fixtures?limit=1&status=completed', token, refresh)
-  return <Card><h2>Tournament statistics</h2>
+  const [page, setPage] = useState(1)
+  const result = useResource(base + '/statistics?limit=20&page=' + page, token, refresh)
+  return <Card><h2>Tournament statistics</h2><Resource result={result}>{data => <>
     <div className="management-grid management-metrics">
-      <Card><p>Total fixtures</p><Resource result={fixtures}>{data => <strong>{data.total}</strong>}</Resource></Card>
-      <Card><p>Completed matches</p><Resource result={completed}>{data => <strong>{data.total}</strong>}</Resource></Card>
+      <Card><p>Total fixtures</p><strong>{data.totalFixtures}</strong></Card>
+      <Card><p>Completed matches</p><strong>{data.completed}</strong></Card>
     </div>
-    {event.entryType === 'team' && <p>Individual player statistics are unavailable from the current team scorecards.</p>}
-  </Card>
+    <h3>{event.entryType === 'team' ? 'Team performance' : event.entryType === 'pair' ? 'Pair performance' : 'Player performance'}</h3>
+    {data.items.length ? <Table columns={['Participant','Played','Won','Lost','Drawn','For','Against','Additional metrics']}
+      rows={data.items.map(row => [entryLabel(data.entries, row.participant), row.played, row.won, row.lost, row.drawn,
+        row.metrics.for + ' ' + row.metrics.unit, row.metrics.against + ' ' + row.metrics.unit,
+        row.metrics.wicketsTaken !== undefined ? row.metrics.wicketsTaken + ' wickets taken, ' + row.metrics.wicketsLost + ' lost' :
+          row.metrics.pointsFor !== undefined ? row.metrics.pointsFor + ' points/rounds for, ' + row.metrics.pointsAgainst + ' against' : '—'])} /> :
+      <p>No completed match statistics yet.</p>}
+    {event.entryType !== 'individual' && <p>Scores are recorded for the {event.entryType}; individual contributions are unavailable.</p>}
+    <Pagination data={data} change={setPage} />
+  </>}</Resource></Card>
 }
 
 function AnnouncementsPanel({base, token, refresh}) {

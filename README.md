@@ -1,5 +1,7 @@
 # TournaPro
 
+The [final product requirements audit](FINAL_PRODUCT_AUDIT.md) records Google authentication, tournament access, verification results and remaining limitations.
+
 TournaPro is a responsive multi-sport tournament management platform supporting Cricket, Football, Badminton, Basketball, Volleyball and Esports. Phase 10 connects the frontend to the existing Express, MongoDB Atlas and Cloudinary backend. Public production hosting awaits review and approval.
 
 ## Local development

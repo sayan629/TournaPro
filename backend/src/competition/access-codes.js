@@ -42,10 +42,10 @@ export async function accessModels(connection) {
 
 export const codeActive = event => Boolean(event && activeCodeStatuses.includes(event.status))
 const manager = (user, event) => Boolean(user && (user.role === 'admin' || (user.role === 'organizer' && String(user._id) === String(event.owner))))
-export async function hasCodeAccess(models, event, user) {
+export async function hasCodeAccess(models, event, user, session) {
   if (user?.authMethod !== 'google' || !codeActive(event) || !models.TournamentCode || !models.TournamentAccess) return false
-  const code = await models.TournamentCode.findOne({ _id: event._id, status: 'active' }).select('+generation').lean()
-  return Boolean(code && await models.TournamentAccess.exists({ user: user._id, tournament: event._id, generation: code.generation }))
+  const code = await models.TournamentCode.findOne({ _id: event._id, status: 'active' }).select('+generation').session(session || null).lean()
+  return Boolean(code && await models.TournamentAccess.exists({ user: user._id, tournament: event._id, generation: code.generation }).session(session || null))
 }
 
 export function createAccessCodes({ models, database, secret, authenticate, changed = () => {} }) {

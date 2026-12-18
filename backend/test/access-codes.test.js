@@ -31,7 +31,8 @@ test('unique-code collisions retry the complete transaction', async () => {
 test('code access requires Google session, active tournament, and current generation', async () => {
   const event = { _id: 'event', status: 'ongoing' }
   const code = { generation: 'new' }
-  const models = { TournamentCode: { findOne: () => ({ select: () => ({ lean: async () => code }) }) }, TournamentAccess: { exists: async filter => filter.generation === 'new' && filter.user === 'player' } }
+  const models = { TournamentCode: { findOne: () => ({ select: () => ({ session: () => ({ lean: async () => code }) }) }) },
+    TournamentAccess: { exists: filter => ({ session: async () => filter.generation === 'new' && filter.user === 'player' }) } }
   const user = { _id: 'player', authMethod: 'google' }
   assert.equal(await hasCodeAccess(models, event, user), true)
   assert.equal(await hasCodeAccess(models, event, { ...user, authMethod: 'password' }), false)

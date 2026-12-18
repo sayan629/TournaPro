@@ -3,6 +3,7 @@ import { respond } from '../http.js'
 import { conflict, list, optionalAuth, paging, same, id, text } from '../competition/validation.js'
 import { entryLabels, visibleEvent } from './fixtures.js'
 import { evaluateScore } from './scoring.js'
+import { summarizePerformance } from './statistics.js'
 
 const rules = {
   Cricket: { unit: 'runs', points: [2, 1, 0], tieBreak: 'Points only. Net run rate is unavailable.' },
@@ -86,6 +87,19 @@ export async function refreshStandings(models, event, session) {
 
 export function createStandingsRoutes({ models, authenticate }) {
   const router = Router()
+  router.get('/tournaments/:tournamentId/statistics', optionalAuth(authenticate), async (req, res) => {
+    const tournament = id(req.params.tournamentId)
+    const event = await visibleEvent(models, tournament, req.auth?.user)
+    const { page, limit } = paging(req.query)
+    const [totalFixtures, performance] = await Promise.all([
+      models.Match.countDocuments({ tournament }),
+      summarizePerformance(event, models.Match.find({ tournament, status: 'completed' }).select('sides score stage status').lean().cursor()),
+    ])
+    const items = performance.items.slice((page - 1) * limit, page * limit)
+    const entries = await entryLabels(models, tournament, items.map(row => row.participant))
+    respond(res, { items, entries, page, limit, total: performance.items.length, totalFixtures,
+      completed: performance.completed, sport: event.sport, scope: event.entryType })
+  })
   router.get('/tournaments/:tournamentId/standings', optionalAuth(authenticate), async (req, res) => {
     const tournament = id(req.params.tournamentId)
     const event = await visibleEvent(models, tournament, req.auth?.user)

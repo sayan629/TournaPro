@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { respond } from '../http.js'
 import { canManageTournament } from './tournaments.js'
+import { hasCodeAccess } from './access-codes.js'
 import { teamPermission } from './teams.js'
 import { registrationStates } from './registration-model.js'
 import { choice, conflict, forbidden, id, invalid, list, missing, object, paging, same, text, uid } from './validation.js'
@@ -56,7 +57,7 @@ export function createRegistrationRoutes({ connection, models, authenticate, not
 
   async function reserve(event, now, session) {
     const changed = await Tournament.updateOne({
-      _id: event._id, visibility: 'public', status: { $in: ['upcoming', 'registration_open'] },
+      _id: event._id, visibility: event.visibility, status: { $in: ['upcoming', 'registration_open'] },
       opens: { $lte: now }, closes: { $gt: now }, $expr: { $lt: ['$occupied', '$capacity'] },
     }, { $inc: { occupied: 1 } }, { session })
     if (!changed.modifiedCount) conflict('Tournament capacity has been reached or registration is closed.')
@@ -89,7 +90,11 @@ export function createRegistrationRoutes({ connection, models, authenticate, not
     let update
     const created = await transaction(async session => {
       const event = await tournament(tournamentId, session)
-      if (event.visibility !== 'public') missing('Tournament')
+      if (event.visibility !== 'public') {
+        // Serialize redemption-based registration with code revocation.
+        const lock = await models.TournamentCode?.updateOne({ _id: event._id, status: 'active' }, { $inc: { revision: 1 } }, { session })
+        if (!lock?.matchedCount || !await hasCodeAccess(models, event, req.auth.user, session)) missing('Tournament')
+      }
       const now = clock()
       if (!registrationOpen(event, now)) conflict('Tournament registration is not open.')
       const entry = registrationInput(event, data, applicant)

@@ -105,7 +105,8 @@ try {
   assert.ok(await database.models.AuditLog.exists({ target: first.id, action: 'tournament.code_revoked' }))
   console.log('Atlas unique index, organizer code display, mobile leading-zero redemption, accessible dashboard and audited suspension revocation verified.')
 } catch (error) {
-  console.error('Access-code isolated verification failed:', error.name, error.name === 'AssertionError' ? error.message.split('\n')[0] : '')
+  console.error('Access-code isolated verification failed:', error.name,
+    String(error.message).split('\n')[0].replace(/mongodb(?:\+srv)?:\/\/\S+/g, '[redacted]'))
   process.exitCode = 1
 } finally {
   await browser?.close().catch(() => {})
