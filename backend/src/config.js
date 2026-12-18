@@ -19,6 +19,12 @@ export function readConfig(env = process.env) {
   } catch {
     throw new Error('CLIENT_URL must be a frontend origin (HTTPS in production)')
   }
+  const host = env.HOST || '127.0.0.1'
+  if (env.TRUST_PROXY_LOOPBACK !== undefined && !['true', 'false'].includes(env.TRUST_PROXY_LOOPBACK)) throw new Error('Invalid TRUST_PROXY_LOOPBACK')
+  const trustProxyLoopback = env.TRUST_PROXY_LOOPBACK === 'true'
+  if (trustProxyLoopback && !['127.0.0.1', 'localhost', '::1'].includes(host)) {
+    throw new Error('TRUST_PROXY_LOOPBACK requires a loopback-only backend listener')
+  }
   const mediaProvider = env.MEDIA_PROVIDER || (mode === 'production' ? 'cloudinary' : env.LOCAL_MEDIA === 'true' ? 'local' : 'none')
   if (!['none', 'local', 'cloudinary'].includes(mediaProvider)) throw new Error('Invalid MEDIA_PROVIDER')
   const cloudinary = { cloudName: env.CLOUDINARY_CLOUD_NAME, apiKey: env.CLOUDINARY_API_KEY, apiSecret: env.CLOUDINARY_API_SECRET }
@@ -29,7 +35,7 @@ export function readConfig(env = process.env) {
     localMedia: mediaProvider === 'local' && mode === 'development' &&
       /^(127\.0\.0\.1|localhost)$/.test(env.HOST || '127.0.0.1') &&
       /^mongodb:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//.test(mongoUri),
-    host: env.HOST || '127.0.0.1',
+    host, trustProxyLoopback,
     port: integer(env.PORT, 4000, 'PORT', 1, 65535),
   }
 }

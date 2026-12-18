@@ -8,6 +8,7 @@ import { ApiError, errorHandler, respond } from './http.js'
 export function createApp({ config, databaseReady, mountRoutes, log = entry => console.log(JSON.stringify(entry)) }) {
   const app = express()
   app.disable('x-powered-by')
+  if (config.trustProxyLoopback) app.set('trust proxy', 'loopback')
   app.use((req, res, next) => {
     req.id = randomUUID()
     res.setHeader('X-Request-ID', req.id)

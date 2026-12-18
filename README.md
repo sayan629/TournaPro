@@ -1,20 +1,69 @@
 # TournaPro
 
-Phase 1 frontend foundation. Product source of truth: PRD.md. Phases 2–10 require explicit approval before work begins.
+TournaPro is a responsive multi-sport tournament management platform supporting Cricket, Football, Badminton, Basketball, Volleyball and Esports. Phase 10 connects the frontend to the existing Express, MongoDB Atlas and Cloudinary backend. Public production hosting awaits review and approval.
 
-## Run
+## Local development
 
-npm install
-npm run dev
+Use Node.js 22 or newer. From the repository root, install the locked dependencies.
 
-## Verify
+```powershell
+npm ci
+npm --prefix backend ci
+```
 
+If backend/.env does not already exist, copy backend/.env.example and configure the approved MongoDB and Cloudinary credentials and a strong random JWT secret. Preserve existing working environment files. See [backend configuration](backend/README.md) and [deployment guide](DEPLOYMENT.md).
+
+Start each process in its own terminal.
+
+```powershell
+npm --prefix backend start
+npm run dev -- --host localhost --port 5173 --strictPort
+```
+
+Open http://localhost:5173 and check http://127.0.0.1:4000/api/v1/health. Match CLIENT_URL in backend/.env to the exact frontend origin. Vite proxies /api and /socket.io in development and local production preview.
+
+Registration assigns the Player role. A trusted operator may bootstrap the first administrator after the intended account has been registered, using the CLI described in backend/README.md. Administrators can assign manager and organizer roles through the administration workspace. Users cannot elevate their own role. Valid sessions restore through /auth/me, and expired or revoked sessions require sign-in. A registered account can copy its account ID from My Profile for team invitations and pair registration.
+
+## Production build preview
+
+```powershell
+npm run build
+npm run preview -- --host localhost --port 5173 --strictPort
+```
+
+Keep the backend running and stop any existing frontend process on port 5173 first. The development demo remains available by setting VITE_DEMO_MODE=true in .env.local and starting Vite in dev mode. Production builds use the real API. Failed API requests display feedback and permit retry.
+
+## Architecture and verification
+
+- React/Vite/Tailwind and React Router provide the frontend. The original Stitch reference directory, branding, reusable components and theme remain in place.
+- src/live contains connected screens. src/api.js and src/account/session.js provide the authenticated REST client and session lifecycle. Socket.IO invalidates authoritative server data after authorized events and reconnects. Viewers without a session or connection receive a 30-second REST refresh.
+- Express owns permissions, persistence, fixture generation, score validation, standings, progression, notifications and moderation. Mongoose persists data in Atlas. Express uploads validated PNGs to Cloudinary and stores the relevant asset identifiers.
+
+```powershell
 npm run lint
 npm test
+npm --prefix backend test
+npm --prefix backend run check
 npm run build
-node scripts/review.mjs (requires the dev server and Microsoft Edge)
+```
 
-Copy .env.example to .env.local to configure VITE_API_BASE_URL. Only public frontend configuration belongs here. The API client is unused until integration; no backend, database, or authentication is implemented.
+The production-build browser integration runner is opt-in and requires Microsoft Edge, an authorized Atlas connection and working Cloudinary credentials.
+
+```powershell
+npm run build
+$env:TOURNAPRO_LIVE_VERIFY='isolated-collections'
+node --env-file=backend/.env backend/scripts/verify-phase10.mjs
+```
+
+The runner uses a uniquely prefixed Atlas namespace and temporary provider assets. It verifies player, manager, organizer, spectator and administrator workflows, all six score-entry formats, actual image uploads, Socket.IO result delivery, report/audit persistence, API-failure retry and logout. It captures 42 screenshots across 14 screens at widths of 1440, 768 and 390 pixels in review/phase-10. It uses fictional accounts and attempts to remove its own test collections and images. Normal application records are untouched.
+
+The final isolated browser run passed with no horizontal page overflow. Final verification passed 34 frontend tests, 45 backend tests, frontend lint, backend syntax checks and the production build. Production dependency audits found zero reported vulnerabilities in the frontend and backend. The restarted local backend reports healthy with Atlas connected, and the local production preview passed protected-route, keyboard-focus and empty-catalog checks at all three requested widths.
+
+See [implementation progress](IMPLEMENTATION_PLAN.md) for phase status and [deployment readiness](DEPLOYMENT.md) for environment prerequisites and known limitations.
+
+## Historical phase reports
+
+These reports describe the application at each earlier approval checkpoint. Current operation and configuration follow the instructions above.
 
 ## Phase 1 report
 

@@ -66,3 +66,20 @@ test('unexpected browser origins are denied before API routes', async t => {
   assert.equal(response.status, 403)
   assert.equal((await response.json()).error.code, 'ORIGIN_FORBIDDEN')
 })
+
+test('trusted reverse proxy is opt-in and restricted to a loopback listener', async t => {
+  assert.equal(readConfig({}).trustProxyLoopback, false)
+  assert.throws(() => readConfig({ TRUST_PROXY_LOOPBACK: 'true', HOST: '0.0.0.0' }), /loopback-only/)
+  const database = Object.assign(new EventEmitter(), { readyState: 1, close: async () => {} })
+  const running = await startServer({ ...readConfig({ TRUST_PROXY_LOOPBACK: 'true' }), port: 0 }, {
+    connect: async () => database,
+    routes: async () => api => api.get('/test-ip', (req, res) => res.json({ ip: req.ip })),
+    log: () => {},
+  })
+  t.after(() => running.close())
+  const response = await fetch('http://127.0.0.1:' + running.server.address().port + '/api/v1/test-ip', {
+    headers: { 'X-Forwarded-For': '198.51.100.10' },
+  })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).ip, '198.51.100.10')
+})

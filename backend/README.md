@@ -1,6 +1,30 @@
 # TournaPro backend
 
-The Phase 6 API is a separate Node.js package. Express serves /api/v1, Mongoose manages MongoDB models and indexes, and bcrypt and JWT handle email/password authentication. The Vite frontend continues to use its mock workflows.
+Express serves /api/v1, Mongoose manages MongoDB models and indexes, and bcrypt and JWT handle email/password authentication. The default Vite frontend uses this backend. Local setup and production preview instructions are in the root README. Production topology and environment details are in DEPLOYMENT.md.
+
+## Phase 10 API integration
+
+The original phase-specific contracts below remain applicable, with these additional endpoints and fields.
+
+| Method and route (under /api/v1) | Access and behavior |
+| --- | --- |
+| PATCH /auth/me | Authenticated own account. Accepts optional fullName, location, bio and boolean updates. At least one field is required. Returns the updated user. Role, email and credential fields cannot be assigned. |
+| GET /users/:userId/profile | Active public member profile with id, fullName and avatarUrl only. |
+| GET /teams/mine | Authenticated paginated active teams in which the account has membership. Items include membershipRole. |
+| GET /teams/:teamId/roster | Existing roster access rules. Items additionally include a display name. |
+| GET /registrations/me, GET /tournaments/:tournamentId/registrations, GET /tournaments/:tournamentId/participants | Existing applicant/organizer authorization and paging. Add tournamentName, entryLabel and participantNames. |
+| GET /tournaments/:tournamentId/participant-labels | Paginated approved participant display names and public team/player references. Private tournaments follow tournament access authorization. |
+| GET /tournaments/:tournamentId/fixtures | Additional round (integer 1–256) and date (UTC timestamp for a 24-hour interval) filters. Existing stage/group/status/paging remain. |
+
+GET /auth/me includes the profile fields location, bio and updates. Existing accounts receive empty text and the default preference. Direct uploads remain raw PNG with the original size, dimension and authorization checks. The frontend previews selected files and reports network upload progress.
+
+Socket.IO uses the current bearer token. The client joins the selected tournament or match room through the server-acknowledged join event. Match/status, fixtures, standings, announcement and notification events invalidate relevant REST data. The client cleans up listeners, leaves rooms on unmount, refetches on connection and retains a 30-second REST refresh fallback. Protected changes always use REST.
+
+The production reverse-proxy option TRUST_PROXY_LOOPBACK is false by default. Enable it only for a same-host reverse proxy forwarding through a loopback-only Express listener and replacing the incoming forwarded-address header. Configuration rejects enabling it for a non-loopback listener.
+
+The opt-in browser journey runner is backend/scripts/verify-phase10.mjs. Build the frontend first, set the live verification opt-in as shown in the root README and run it with the backend environment file. It tests the compiled production application in Edge against isolated real Atlas/Cloudinary data. Screenshots and generated test output are ignored by Git. Public deployment requires hosting approval.
+
+The sections below retain the preceding API contracts and verification history.
 
 ## Setup
 
