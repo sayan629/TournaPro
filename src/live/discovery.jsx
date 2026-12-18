@@ -49,13 +49,18 @@ function entryLabel(entries, id) { return entries?.find(entry => entry.id === id
 export function MatchTable({ data }) {
   return data.items.length ? <Table columns={['Round', 'Match', 'Schedule', 'Status']} rows={data.items.map(item => [item.group || item.round, <Link key={item._id} to={'/matches/' + item._id}>{item.sides.map(id => entryLabel(data.entries, id)).join(' vs ')}</Link>, item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : 'Unscheduled', item.status])} /> : <EmptyState title="No fixtures published">Fixtures will appear when generated.</EmptyState>
 }
+function OrganizerName({ id }) {
+  const result = useResource('/users/' + id + '/profile')
+  return <p>Organizer {result.data ? <Link to={'/players/' + id}>{result.data.fullName}</Link> : result.error ? 'Unavailable' : 'Loading...'}</p>
+}
+
 export function LiveTournament({ token, user }) {
   const { slug } = useParams()
   const result = useResource('/tournaments/' + encodeURIComponent(slug), token)
   const [share, setShare] = useState('')
   return <div className="public-wrap public-section"><Resource result={result}>{event => <><div className="page-heading"><div><h1>{event.name}</h1><p>{event.sport} · {formats[event.format]} · {statusLabels[event.status]}</p></div><Link className="button secondary" to="/tournaments">All tournaments</Link></div>
-    <Card>{eventView(event).image && event.visibility === 'public' && <img className="detail-banner" src={eventView(event).image} alt="" />}<p>{event.description}</p><p>{event.venue} · {event.location}</p><p>{displayDate(event.start)} – {displayDate(event.end)}</p><p>Registration closes {displayDate(event.closes)}</p><p>{event.rules}</p>
-      <div className="account-actions"><Button secondary onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShare('Tournament link copied.') } catch { setShare('Copy the link from your address bar.') } }}>Share tournament</Button>
+    <Card>{eventView(event).image && event.visibility === 'public' && <img className="detail-banner" src={eventView(event).image} alt="" />}<p>{event.description}</p><OrganizerName id={event.owner} /><p>{event.entryType} · {event.capacity} entry places · {event.timezone}</p><p>{event.venue} · {event.location}</p><p>{displayDate(event.start)} – {displayDate(event.end)}</p><p>Registration closes {displayDate(event.closes)}</p><p>{event.rules}</p>
+      <div className="account-actions">{user && <Link to={"/reports?targetType=tournament&targetId="+event._id}>Report tournament</Link>}<Button secondary onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShare('Tournament link copied.') } catch { setShare('Copy the link from your address bar.') } }}>Share tournament</Button>
       {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) >= new Date() && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
     <Competition event={event} token={token} /></>}</Resource></div>
 }
@@ -121,7 +126,7 @@ function BracketPanel({base, token, refresh}) {
   return <Card><h2>Knockout bracket</h2><Resource result={result}>{data => <>
     {data.items.length ? <div className="bracket-scroll"><div className="live-bracket">
       {[...new Set(data.items.map(item=>item.round))].map(round => <div className="bracket-round" key={round}>
-        <h3>{round === Math.max(...data.items.map(item=>item.round)) ? 'Final' : round === Math.max(...data.items.map(item=>item.round))-1 ? 'Semi-final' : 'Round '+round}</h3>
+        <h3>{round === Math.max(...data.items.map(item=>item.round)) ? 'Final' : round === Math.max(...data.items.map(item=>item.round))-1 ? 'Semi-final' : round === Math.max(...data.items.map(item=>item.round))-2 ? 'Quarter-final' : 'Round '+round}</h3>
         {data.items.filter(item=>item.round===round).map(item => <Card key={item._id}>
           <Link to={'/matches/'+item._id}>{item.sides.map(id=>entryLabel(data.entries,id)).join(' vs ')}</Link>
           <p>{item.status}</p>{item.winner && <p>Winner: {entryLabel(data.entries,item.winner)}</p>}
@@ -176,7 +181,7 @@ export function PublicTeam({ user }) {
   return <div className="public-wrap public-section"><Resource result={result}>{team => <Card>
     {(team.logoKey || team.logoMedia) && <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" />}
     <h1>{team.name}</h1><p>{team.sport} · {team.location}</p><p>{team.description}</p>
-    <div className="account-actions">{user && <Link className="button" to={'/teams/'+id}>View membership</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
+    <div className="account-actions">{user && <Link className="button" to={'/teams/'+id}>View membership</Link>}{user && <Link to={"/reports?targetType=team&targetId="+id}>Report team</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }
 
@@ -185,7 +190,7 @@ export function PublicPlayer({ user }) {
   const result = useResource('/users/'+id+'/profile')
   return <div className="public-wrap public-section"><Resource result={result}>{player => <Card>
     {player.avatarUrl && <img className="avatar" src={player.avatarUrl} alt="" />}
-    <h1>{player.fullName}</h1><p>Tournament participant</p>
+    <h1>{player.fullName}</h1><p>TournaPro member</p>
     <div className="account-actions">{user?.id===id && <Link className="button" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }

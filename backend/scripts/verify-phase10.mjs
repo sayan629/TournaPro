@@ -136,6 +136,7 @@ try {
   await player.getByRole('button',{name:'Submit registration'}).click()
   await player.getByRole('heading',{name:'My registrations'}).waitFor()
   await organizer.goto(url+'/organizer/tournaments/'+entry.slug+'/registrations')
+  await organizer.getByRole('row').filter({hasText:'Browser Player Updated'}).waitFor()
   await organizer.getByRole('button',{name:'Approved',exact:true}).click()
   await organizer.getByText('approved',{exact:true}).waitFor()
   const other=await api('/tournaments/'+entry._id+'/registrations','POST',opponent.token,{})
@@ -154,6 +155,8 @@ try {
   await manager.getByRole('button',{name:'Submit registration'}).click()
   await manager.getByRole('heading',{name:'My registrations'}).waitFor()
   await organizer.goto(url+'/organizer/tournaments/'+teamEvent.slug+'/registrations')
+  await organizer.getByRole('row').filter({hasText:'Browser Cricket Club'}).waitFor()
+  await organizer.getByText('2 participants',{exact:true}).waitFor()
   await organizer.getByRole('button',{name:'Approved',exact:true}).click()
   await organizer.getByText('approved',{exact:true}).waitFor()
   assert.ok(await database.models.TournamentRegistration.exists({tournament:teamEvent._id,team:team._id,status:'approved'}))
@@ -204,6 +207,8 @@ try {
     }
     await organizer.getByRole('button',{name:'Confirm result'}).click()
     await organizer.getByText(/Winner:/).waitFor()
+    await organizer.getByRole('heading',{name:'Match audit history'}).waitFor()
+    await organizer.getByRole('cell',{name:'complete',exact:true}).waitFor()
     assert.equal((await api('/matches/'+match._id)).status,'completed')
     if(sport==='Football')await player.getByText(/Winner:/).waitFor({timeout:15000})
     await spectator.goto(url+'/matches/'+match._id)
@@ -251,7 +256,7 @@ try {
   console.log('Administrator report resolution and audit history passed.')
   await mkdir('review/phase-10',{recursive:true})
   for(const width of [1440,768,390]){
-    for(const [page,route,label] of [[spectator,'/login','login'],[spectator,'/','landing'],[spectator,'/tournaments','discovery'],...matchIds.map((id,index)=>[spectator,'/matches/'+id,sports[index][0].toLowerCase()]),[player,'/profile','profile'],[manager,'/teams','teams'],[organizer,'/organizer','organizer'],[admin,'/admin','admin']]){
+    for(const [page,route,label] of [[spectator,'/login','login'],[spectator,'/','landing'],[spectator,'/tournaments','discovery'],[spectator,'/fixtures?tournament=browser-cricket','fixtures'],...matchIds.map((id,index)=>[spectator,'/matches/'+id,sports[index][0].toLowerCase()]),[player,'/profile','profile'],[manager,'/teams','teams'],[organizer,'/organizer','organizer'],[admin,'/admin','admin']]){
       await page.setViewportSize({width,height:1000})
       await page.goto(url+route)
       await page.locator('h1').first().waitFor()
@@ -261,7 +266,7 @@ try {
     }
   }
   assert.equal(await player.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true)
-  console.log('Responsive checks: thirteen screens at 1440, 768, 390. Reduced-motion player context used.')
+  console.log('Responsive checks: fourteen screens at 1440, 768, 390. Reduced-motion player context used.')
   stage='error and retry'
   await spectator.route('**/api/v1/tournaments?*', route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Test service unavailable'}})}))
   await spectator.goto(url+'/tournaments')
@@ -276,7 +281,7 @@ try {
   await player.getByRole('heading',{name:'Sign in to TournaPro'}).waitFor()
   console.log('Logout and protected navigation passed.')
 } catch(error){
-  console.error(stage+' failed: '+error.name+' '+(error.name==='AssertionError'||error.name==='TimeoutError'?error.message.split('\n')[0]:''))
+  console.error(stage+' failed: '+error.name+' '+(error.name==='AssertionError'||error.name==='TimeoutError'||error.message.startsWith('locator.')?error.message.split('\n')[0]:''))
   process.exitCode=1
 } finally{
   await browser?.close().catch(()=>{})

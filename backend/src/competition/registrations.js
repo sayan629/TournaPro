@@ -106,8 +106,29 @@ export function createRegistrationRoutes({ connection, models, authenticate, not
     respond(res, view(created), 201)
   })
 
+  async function summaries(result) {
+    const records = result.items
+    const teamIds = [...new Set(records.filter(item => item.team).map(item => String(item.team)))]
+    const tournamentIds = [...new Set(records.map(item => String(item.tournament)))]
+    const userIds = [...new Set(records.flatMap(item => [item.applicant, ...(item.participantUsers || []), ...(item.roster || [])]).filter(Boolean).map(String))]
+    const [teams, tournaments, people] = await Promise.all([
+      teamIds.length ? Team.find({ _id: { $in: teamIds } }, 'name').lean() : [],
+      tournamentIds.length ? Tournament.find({ _id: { $in: tournamentIds } }, 'name').lean() : [],
+      userIds.length ? User.find({ _id: { $in: userIds } }, 'fullName').lean() : [],
+    ])
+    const names = new Map(people.map(person => [String(person._id), person.fullName]))
+    const teamNames = new Map(teams.map(team => [String(team._id), team.name]))
+    const tournamentNames = new Map(tournaments.map(event => [String(event._id), event.name]))
+    return { ...result, items: records.map(item => ({
+      ...item, tournamentName: tournamentNames.get(String(item.tournament)) || 'Tournament unavailable',
+      entryLabel: item.team ? teamNames.get(String(item.team)) || 'Team unavailable' :
+        (item.participantUsers || []).map(user => names.get(String(user)) || 'Player unavailable').join(' / '),
+      participantNames: (item.team ? item.roster || [] : item.participantUsers || []).map(user => names.get(String(user)) || 'Player unavailable'),
+    })) }
+  }
+
   router.get('/registrations/me', authenticate, async (req, res) => {
-    respond(res, await list(Registration, viewerFilter(uid(req)), paging(req.query), undefined, '-__v'))
+    respond(res, await summaries(await list(Registration, viewerFilter(uid(req)), paging(req.query), undefined, '-__v')))
   })
 
   router.get('/registrations/:registrationId', authenticate, async (req, res) => {
@@ -126,7 +147,7 @@ export function createRegistrationRoutes({ connection, models, authenticate, not
     const pager = paging(req.query, approved ? [] : ['status'])
     if (approved) filter.status = 'approved'
     else if (req.query.status !== undefined) filter.status = choice(req.query.status, registrationStates, 'status')
-    respond(res, await list(Registration, filter, pager, undefined, '-__v'))
+    respond(res, await summaries(await list(Registration, filter, pager, undefined, '-__v')))
   }
   router.get('/tournaments/:tournamentId/registrations', authenticate, (req, res) => ownerList(req, res, false))
   router.get('/tournaments/:tournamentId/participants', authenticate, (req, res) => ownerList(req, res, true))

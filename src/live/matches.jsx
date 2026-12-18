@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, Feedback, Input } from '../components'
+import { Button, Card, Feedback, Input, Table } from '../components'
 import { ScorePanel } from '../competition/MatchCentre'
 import { entryGroups } from '../competition/scoring'
 import { request } from '../api'
@@ -33,6 +33,7 @@ export function LiveMatch({session}){
 function Match({match,event,session,reload}){
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
   const managed=session.user?.role==='organizer'&&session.user.id===event.owner
+  const audit = useResource(managed ? '/matches/'+match._id+'/audit?limit=100' : null, session.token, match.updatedAt)
   const fixture={id:match._id,sides:match.sides.map(id=>match.entries.find(entry=>entry.id===id)?.label||'Awaiting participant'),status:match.status[0].toUpperCase()+match.status.slice(1),score:scoreView(event,match.score),winner:match.winner?match.sides.indexOf(match.winner):null,inningsOrder:match.score?.innings?.map(innings=>innings.side),mapFinished:match.score?.maps?.map(map=>map.finished)}
   async function run(path,method,body){
     setBusy(true);setError('');setNotice('')
@@ -55,5 +56,6 @@ function Match({match,event,session,reload}){
   {match.status==='scheduled'&&<form className="account-form" onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);run('/schedule','PATCH',{scheduledAt:new Date(fields.get('scheduledAt')).toISOString(),venue:fields.get('venue'),reason:fields.get('reason')})}}><Input id="schedule" name="scheduledAt" label="Match time (local)" type="datetime-local" required/><Input id="venue" name="venue" label="Venue" required defaultValue={match.venue||event.venue}/><Input id="reason" name="reason" label="Scheduling reason" required/><Button disabled={busy}>Save schedule</Button></form>}</Card>
   {match.status==='live'&&<Card><h2>Enter {event.sport} score</h2><form className="account-form" onSubmit={e=>{e.preventDefault();try{const fields=new FormData(e.currentTarget);run('/actions','POST',{action:e.nativeEvent.submitter.value,score:scorePayload(event,fields)})}catch(error){setError(error.message)}}}>{event.sport==='Cricket'&&<label className="field">Batting first<select name="battingFirst" aria-label="Batting first" defaultValue={match.score?.innings?.[0]?.side||0}>{fixture.sides.map((side,index)=><option key={index} value={index}>{side}</option>)}</select></label>}{groups.map((group,index)=><fieldset key={group.title}><legend>{group.title}</legend><div className="management-fields">{group.fields.map(field=><Input key={field.id} id={'score-'+field.id} name={field.id} label={(field.side!==undefined?fixture.sides[field.side]+' ':'')+field.label} type={field.text||field.pattern?'text':'number'} min={field.min} max={field.max} pattern={field.pattern} defaultValue={fixture.score?.[field.id]}/>)}
   {event.sport==='Esports'&&<label><input type="checkbox" name={'finished'+(index+1)} defaultChecked={match.score?.maps?.[index]?.finished}/> Map finished</label>}</div></fieldset>)}<div className="account-actions"><Button disabled={busy} value="score">Save in progress</Button><Button disabled={busy} value="complete">Confirm result</Button></div></form></Card>}</>}
+  {managed && <Card><h2>Match audit history</h2><Resource result={audit}>{data => data.items.length ? <Table columns={['Action','Previous status','Status','Reason','Recorded at']} rows={data.items.map(item => [item.action,item.previousStatus,item.status,item.reason||'—',new Date(item.createdAt).toLocaleString()])} /> : <p>No changes recorded yet.</p>}</Resource></Card>}
   {error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}</>
 }

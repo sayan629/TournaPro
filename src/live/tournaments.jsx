@@ -92,16 +92,53 @@ export function LiveRegister({ session }) {
     <label className="field">Note<textarea name="note" maxLength={600}/></label>{error&&<Feedback error>{error}</Feedback>}<Button disabled={busy}>Submit registration</Button></form></Card>}</Resource></div>
 }
 export function LiveRegistrations({ session, review = false }) {
-  const { slug }=useParams()
-  const event=useResource(review?'/tournaments/'+slug:null,session.token)
-  const result=useResource(review?(event.data?'/tournaments/'+event.data._id+'/registrations?limit=100':null):'/registrations/me?limit=100',session.token)
-  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
-  async function act(item,status){
-    const reason=status==='rejected'?window.prompt('Reason for rejection'):undefined
-    if(status==='rejected'&&!reason)return
-    if(status==='withdraw'&&!window.confirm('Withdraw this registration?'))return
-    setBusy(true);setError('')
-    try{await request('/registrations/'+item._id+(status==='withdraw'?'/withdraw':'/decision'),{method:status==='withdraw'?'POST':'PATCH',token:session.token,body:status==='withdraw'?{}:{status,...(reason&&{reason})}});result.reload()}catch(error){setError(error.message)}finally{setBusy(false)}
+  const { slug } = useParams()
+  const [page, setPage] = useState(1)
+  const [status, setStatus] = useState('')
+  const event = useResource(review ? '/tournaments/' + slug : null, session.token)
+  const path = review ? event.data && '/tournaments/' + event.data._id + '/registrations' : '/registrations/me'
+  const query = new URLSearchParams({ limit: '20', page: String(page) })
+  if (review && status) query.set('status', status)
+  const result = useResource(path ? path + '?' + query : null, session.token)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function act(item, decision) {
+    const reason = decision === 'rejected' ? window.prompt('Reason for rejection') : undefined
+    if (decision === 'rejected' && !reason) return
+    if (decision === 'withdraw' && !window.confirm('Withdraw this registration?')) return
+    setBusy(true)
+    setError('')
+    try {
+      await request('/registrations/' + item._id + (decision === 'withdraw' ? '/withdraw' : '/decision'), {
+        method: decision === 'withdraw' ? 'POST' : 'PATCH', token: session.token,
+        body: decision === 'withdraw' ? {} : { status: decision, ...(reason && { reason }) },
+      })
+      result.reload()
+    } catch (error) { setError(error.message) }
+    finally { setBusy(false) }
   }
-  return <div className="account-page"><h1>{review?'Registration review':'My registrations'}</h1>{error&&<Feedback error>{error}</Feedback>}{review&&event.error&&<Feedback error>{event.error}</Feedback>}<Resource result={result}>{data=>data.items.length?<Card><Table columns={['Tournament','Entry','Status','Note','Actions']} rows={data.items.map(item=>[<Link key={item._id} to={'/tournaments/'+item.tournament}>{event.data?.name||'View tournament'}</Link>,item.entryType,item.status,item.reason||item.note,<div key={item._id} className="account-actions">{review&&item.status==='pending'?['approved','rejected'].map(status=><Button key={status} disabled={busy} onClick={()=>act(item,status)}>{title(status)}</Button>):!review&&['pending','approved'].includes(item.status)?<Button disabled={busy} secondary onClick={()=>act(item,'withdraw')}>Withdraw</Button>:null}</div>])}/></Card>:<Card><p>No registrations yet.</p></Card>}</Resource></div>
+
+  return <div className="account-page">
+    <h1>{review ? 'Registration review' : 'My registrations'}</h1>
+    {review && <label className="field">Status<select aria-label="Registration status" value={status} onChange={e => { setStatus(e.target.value); setPage(1) }}>
+      <option value="">All entries</option>{['pending','approved','rejected','withdrawn'].map(value => <option key={value} value={value}>{title(value)}</option>)}
+    </select></label>}
+    {error && <Feedback error>{error}</Feedback>}
+    {review && event.error && <Feedback error>{event.error}</Feedback>}
+    <Resource result={result}>{data => <>
+      <Card>{data.items.length ? <Table columns={['Tournament','Entry','Roster','Status','Note','Actions']} rows={data.items.map(item => [
+        <Link key={item._id} to={'/tournaments/' + item.tournament}>{item.tournamentName || event.data?.name || 'View tournament'}</Link>,
+        <div key={item._id}><strong>{item.entryLabel || item.entryType}</strong><p>{item.entryType}</p></div>,
+        <details key={'roster'+item._id}><summary>{item.participantNames?.length || 0} participants</summary>{item.participantNames?.map((name,index) => <p key={index}>{name}</p>)}</details>,
+        item.status, item.reason || item.note,
+        <div key={'action'+item._id} className="account-actions">
+          {review && item.status === 'pending' ? ['approved','rejected'].map(decision => <Button key={decision} disabled={busy} onClick={() => act(item,decision)}>{title(decision)}</Button>) :
+            !review && ['pending','approved'].includes(item.status) ? <Button disabled={busy} secondary onClick={() => act(item,'withdraw')}>Withdraw</Button> : null}
+        </div>,
+      ])} /> : <p>No registrations match.</p>}</Card>
+      <div className="catalog-pages"><Button secondary disabled={page === 1} onClick={() => setPage(page-1)}>Previous</Button>
+        <span>Page {page}</span><Button secondary disabled={page * data.limit >= data.total} onClick={() => setPage(page+1)}>Next</Button></div>
+    </>}</Resource>
+  </div>
 }

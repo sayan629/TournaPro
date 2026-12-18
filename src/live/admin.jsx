@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom'
 import { Badge, Button, Card, Feedback, Input, Table } from '../components'
 import { request } from '../api'
 import { Resource } from './resource'
@@ -52,11 +52,12 @@ export function LiveDashboard({session}){
 }
 
 export function LiveReports({session}){
+  const [params] = useSearchParams()
   const result=useResource('/reports/me?limit=100',session.token)
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
   async function submit(event){
     event.preventDefault();const form=event.currentTarget;setError('');setNotice('');setBusy(true)
     try{await request('/reports',{method:'POST',token:session.token,body:Object.fromEntries(new FormData(form))});form.reset();result.reload();setNotice('Report submitted for review.')}catch(error){setError(error.message)}finally{setBusy(false)}
   }
-  return <div className="account-page"><h1>My reports</h1><Card><h2>Submit a report</h2><form className="account-form" onSubmit={submit}><label className="field">Target type<select name="targetType">{['user','team','tournament'].map(type=><option key={type}>{type}</option>)}</select></label><Input id="report-target" name="targetId" label="Target account, team or tournament ID" required pattern="[a-fA-F0-9]{24}"/><label className="field">Category<select name="category">{['harassment','spam','inappropriate_content','fraud','rules_violation','other'].map(category=><option key={category}>{category}</option>)}</select></label><label className="field">Description<textarea name="description" required maxLength={2000}/></label><Button disabled={busy}>Submit report</Button></form>{error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}</Card><Card><h2>Report history</h2><Resource result={result}>{data=>data.items.length?<Table columns={['Target','Category','Status','Description']} rows={data.items.map(item=>[item.target,item.category,item.status,item.description])}/>:<p>No reports yet.</p>}</Resource></Card></div>
+  return <div className="account-page"><h1>My reports</h1><Card><h2>Submit a report</h2><form className="account-form" onSubmit={submit}><label className="field">Target type<select name="targetType" defaultValue={params.get("targetType")||"user"}>{['user','team','tournament'].map(type=><option key={type}>{type}</option>)}</select></label><Input id="report-target" name="targetId" defaultValue={params.get("targetId")||""} label="Target account, team or tournament ID" required pattern="[a-fA-F0-9]{24}"/><label className="field">Category<select name="category">{['harassment','spam','inappropriate_content','fraud','rules_violation','other'].map(category=><option key={category}>{category}</option>)}</select></label><label className="field">Description<textarea name="description" required maxLength={2000}/></label><Button disabled={busy}>Submit report</Button></form>{error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}</Card><Card><h2>Report history</h2><Resource result={result}>{data=>data.items.length?<Table columns={['Target','Category','Status','Description']} rows={data.items.map(item=>[item.target,item.category,item.status,item.description])}/>:<p>No reports yet.</p>}</Resource></Card></div>
 }
