@@ -7,7 +7,7 @@ Product: TournaPro --- Multi-Sport Tournament Management Platform
 1. Product Overview
 TournaPro is a responsive web application for creating, organizing,
 participating in, and following sports tournaments. It supports Cricket,
-Football, Badminton, Basketball, Volleyball, and Esports through one
+Football, Badminton, Basketball, Volleyball, Esports, and Chess through one
 shared platform with sport-specific configuration, match scoring, and
 standings.
 
@@ -31,8 +31,9 @@ role-based dashboards and responsive experiences.
 4. Basketball
 5. Volleyball
 6. Esports
+7. Chess
 Use a common tournament and match architecture with sport-specific
-configuration and scoring modules. Do not build six disconnected systems
+configuration and scoring modules. Do not build disconnected systems
 or apply identical scoring rules to every sport.
 3.1 Cricket
 - Team-based competitions.
@@ -72,6 +73,14 @@ or apply identical scoring rules to every sport.
 - Best-of-one, best-of-three, or best-of-five series.
 - Map/game-level result entry and winner progression.
 - No external game API integration in the MVP.
+3.7 Chess
+- Individual players only, with White and Black assigned per match.
+- Support single elimination, round robin and Swiss tournaments.
+- Configure time per player, capacity, registration window, dates and Swiss round count.
+- Record White wins, Black wins, draws and forfeits. A knockout draw requires an explicit tiebreak winner for advancement.
+- Award one point for a win, half a point for a draw and zero for a loss.
+- Provide standings, Buchholz and Sonneborn-Berger, player statistics, champion, scheduling and public spectator views.
+- Include Chess in tournament access codes, notifications and real-time updates.
 4. Tournament Formats
 Support these formats where compatible with the sport and event type:
 - Single elimination / knockout: Loser is eliminated; winners
@@ -81,6 +90,7 @@ Support these formats where compatible with the sport and event type:
 - Group stage followed by knockout: Create groups, generate group
   fixtures, calculate group standings, qualify configured
   participants, and generate knockout brackets.
+- Swiss for Chess: Generate each round from current standings, avoid repeat opponents and repeat byes, and assign White and Black.
 Only offer compatible formats for the selected sport/event type.
 Standings and tie-break calculations must be sport-aware, configurable
 where appropriate, and covered by tests.
@@ -376,7 +386,7 @@ Critical Acceptance Scenarios
 13. MVP Priorities
 Must Have
 - Authentication and role-based access.
-- Six sports.
+- Seven sports, including individual Chess.
 - User and team management.
 - Tournament creation and lifecycle.
 - Registration and approval.

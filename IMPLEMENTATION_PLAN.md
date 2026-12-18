@@ -15,6 +15,10 @@ The PRD defines ten phases. Each phase starts after explicit approval of the pre
 | 9 | Admin, Moderation and Hardening | Approved |
 | 10 | Integration, Testing and Deployment | Integrated and verified locally. Awaiting final review and hosting approval. |
 
+## Chess extension
+
+Implemented individual Chess tournaments across the existing frontend and backend. Single elimination, round robin and incremental Swiss rounds use approved registrations, White/Black assignments, results, standings, statistics, access codes and notifications. Organizer controls support scheduling, colour swaps and permitted pairing changes. Automated verification uses isolated tests; live Atlas and browser tournament journeys were not rerun for this extension. Awaiting user review.
+
 Phase 5 uses local demo fixtures, sport-specific score entry, a seeded knockout bracket, derived standings, statistics, local communications, and role-gated administration. See README.md for demos, verification, and limitations. GitHub synchronization uses the existing repository and branch. External services require advance notice and explicit approval before new integrations.
 
 Phase 6 provides the Express API foundation, MongoDB/Mongoose model and connection lifecycle, revocable JWT sessions, and password recovery. Atlas was later configured locally and verified on the running backend. Email remains unconfigured. See backend/README.md for the contract and isolated verification. Phase 10 was explicitly approved and implemented.

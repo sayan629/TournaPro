@@ -2,7 +2,15 @@
 
 The [final product requirements audit](FINAL_PRODUCT_AUDIT.md) records Google authentication, tournament access, verification results and remaining limitations.
 
-TournaPro is a responsive multi-sport tournament management platform supporting Cricket, Football, Badminton, Basketball, Volleyball and Esports. Phase 10 connects the frontend to the existing Express, MongoDB Atlas and Cloudinary backend. Public production hosting awaits review and approval.
+TournaPro is a responsive multi-sport tournament management platform supporting Cricket, Football, Badminton, Basketball, Volleyball, Esports and Chess. Phase 10 connects the frontend to the existing Express, MongoDB Atlas and Cloudinary backend. Public production hosting awaits review and approval.
+
+## Chess tournaments
+
+Create a Chess tournament as an organizer and choose single elimination, round robin or Swiss. Chess accepts individual registrations only. Set the time per player, capacity, registration dates and tournament schedule. Swiss additionally requires a round count below the number of approved players.
+
+After closing registration, generate fixtures from approved players. Open a match to schedule it, swap White and Black, or change an unscheduled pairing in Swiss or the opening knockout round. Players register through the existing tournament flow and can use the existing four-digit code to access private tournaments. Public tournaments and results remain available to spectators.
+
+Record a White win, Black win, draw or forfeit. A knockout draw requires a separate tiebreak winner to advance. Standings show points, Buchholz, Sonneborn-Berger and win percentage. See [backend scoring and pairing rules](backend/README.md#chess-tournaments) for calculation details and limitations.
 
 ## Local development
 
