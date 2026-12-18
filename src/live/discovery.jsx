@@ -59,10 +59,10 @@ export function LiveTournament({ token, user }) {
   const { slug } = useParams()
   const result = useResource('/tournaments/' + encodeURIComponent(slug), token)
   const [share, setShare] = useState('')
-  return <div className="public-wrap public-section"><Resource result={result}>{event => <><div className="page-heading"><div><h1>{event.name}</h1><p>{event.sport} · {formats[event.format]} · {statusLabels[event.status]}</p></div><Link className="button secondary" to="/tournaments">All tournaments</Link></div>
+  return <div className="public-wrap public-section"><Resource result={result}>{event => <><div className="page-heading"><div><h1>{event.name}</h1><p>{event.sport} · {formats[event.format]} · {statusLabels[event.status]}</p></div><Link className="button animate-pop secondary" to="/tournaments">All tournaments</Link></div>
     <Card>{eventView(event).image && event.visibility === 'public' && <img className="detail-banner" src={eventView(event).image} alt="" />}<p>{event.description}</p><OrganizerName id={event.owner} /><p>{event.entryType} · {event.capacity} entry places · {event.timezone}</p><p>{event.venue} · {event.location}</p><p>{displayDate(event.start)} – {displayDate(event.end)}</p><p>Registration closes {displayDate(event.closes)}</p><p>{event.rules}</p>
       <div className="account-actions">{user && <Link to={"/reports?targetType=tournament&targetId="+event._id}>Report tournament</Link>}<Button secondary onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShare('Tournament link copied.') } catch { setShare('Copy the link from your address bar.') } }}>Share tournament</Button>
-      {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) > new Date() && (user || event.visibility === 'public') && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
+      {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) > new Date() && (user || event.visibility === 'public') && <Link className="button animate-pop" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
     <Competition event={event} token={token} /></>}</Resource></div>
 }
 
@@ -162,7 +162,7 @@ function AnnouncementsPanel({base, token, refresh}) {
   const [page, setPage] = useState(1)
   const result = useResource(base + '/announcements?limit=20&page=' + page, token, refresh)
   return <Card><h2>Announcements</h2><Resource result={result}>{data => <>
-    {data.items.length ? data.items.map(item => <section className="management-divider" key={item._id}>
+    {data.items.length ? data.items.map(item => <section className="management-divider animate-in" key={item._id}>
       <h3>{item.title}</h3><p>{item.body}</p><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
     </section>) : <p>No announcements published.</p>}
     <Pagination data={data} change={setPage} />
@@ -190,7 +190,7 @@ export function PublicTeam({ user }) {
   return <div className="public-wrap public-section"><Resource result={result}>{team => <Card>
     {(team.logoKey || team.logoMedia) && <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" />}
     <h1>{team.name}</h1><p>{team.sport} · {team.location}</p><p>{team.description}</p>
-    <div className="account-actions">{user && <Link className="button" to={'/teams/'+id}>View membership</Link>}{user && <Link to={"/reports?targetType=team&targetId="+id}>Report team</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
+    <div className="account-actions">{user && <Link className="button animate-pop" to={'/teams/'+id}>View membership</Link>}{user && <Link to={"/reports?targetType=team&targetId="+id}>Report team</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }
 
@@ -200,6 +200,6 @@ export function PublicPlayer({ user }) {
   return <div className="public-wrap public-section"><Resource result={result}>{player => <Card>
     <Avatar src={player.avatarUrl} name={player.fullName} />
     <h1>{player.fullName}</h1><p>TournaPro member</p>
-    <div className="account-actions">{user?.id===id && <Link className="button" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
+    <div className="account-actions">{user?.id===id && <Link className="button animate-pop" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
   </Card>}</Resource></div>
 }

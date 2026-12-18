@@ -51,11 +51,11 @@ function TournamentView({ event, user }) {
               {event.closes && <div><dt>Registration</dt><dd>{(event.participants?.length || 0)} of {event.capacity} demo places filled · Closes {displayDate(event.closes)}</dd></div>}
             </dl>
             <div className="account-actions">
-              {!registrationIssue(event) && <Link className="button" to={user ? '/tournaments/' + event.slug + '/register' : '/login'}
+              {!registrationIssue(event) && <Link className="button animate-pop" to={user ? '/tournaments/' + event.slug + '/register' : '/login'}
                 state={{ registrationSlug: event.slug }}>{user ? 'Register ' + event.entryType.toLowerCase() : 'Sign in to register'}</Link>}
-              <Link className="button secondary" to={'/fixtures?tournament=' + event.slug}>View fixtures</Link>
-              {['Round robin', 'Group stage and knockout'].includes(event.format) && <Link className="button secondary" to={'/standings?tournament=' + event.slug}>League standings</Link>}
-              {event.slug === 'valorant-spike-series' && <Link className="button secondary" to="/bracket">Knockout bracket</Link>}
+              <Link className="button animate-pop secondary" to={'/fixtures?tournament=' + event.slug}>View fixtures</Link>
+              {['Round robin', 'Group stage and knockout'].includes(event.format) && <Link className="button animate-pop secondary" to={'/standings?tournament=' + event.slug}>League standings</Link>}
+              {event.slug === 'valorant-spike-series' && <Link className="button animate-pop secondary" to="/bracket">Knockout bracket</Link>}
               <Button secondary onClick={copyLink}>Copy tournament link</Button>
             </div>
             {share && <Feedback>{share}</Feedback>}
@@ -63,7 +63,7 @@ function TournamentView({ event, user }) {
           {event.image && <img className="detail-banner" src={event.image} alt="" />}
         </div>
       </div>
-      <section className="public-wrap public-section">
+      <section className="public-wrap public-section animate-in">
         <div className="detail-navigation" role="group" aria-label="Tournament details">
           {sections.map((label, index) => <Button key={label} secondary={section !== index} aria-pressed={section === index} onClick={() => setSection(index)}>{label}</Button>)}
         </div>

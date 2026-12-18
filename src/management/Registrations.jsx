@@ -67,7 +67,7 @@ export function MyRegistrations({ user, events, registrations, saveRegistration 
   const email = emailKey(user.email)
   const mine = registrations.filter(item => item.owner === email || item.partnerEmail === email)
   return <div className="account-page">
-    <div className="management-heading"><h1>My registrations</h1><Link className="button secondary" to="/tournaments">Browse tournaments</Link></div>
+    <div className="management-heading"><h1>My registrations</h1><Link className="button animate-pop secondary" to="/tournaments">Browse tournaments</Link></div>
     {mine.length ? <div className="management-grid registration-grid">{mine.map(item => {
       const event = events.find(event => event.slug === item.slug)
       const canWithdraw = item.owner === email && !registrationIssue(event) && ['Pending', 'Waitlisted', 'Approved'].includes(item.status)

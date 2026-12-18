@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react'
-export function Button({ secondary = false, ...props }) { return <button className={`button ${secondary ? 'secondary' : ''}`} {...props} /> }
-export function Card({ children, className = '' }) { return <section className={`card ${className}`}>{children}</section> }
+export function Button({ secondary = false, className = '', ...props }) { return <button className={`button ${secondary ? 'secondary' : ''} animate-pop ${className}`} {...props} /> }
+export function Card({ children, className = '' }) { return <section className={`card animate-pop ${className}`}>{children}</section> }
 export function Badge({ children }) { return <span className="badge">{children}</span> }
 export function Input({ label, id, ...props }) { return <label className="field" htmlFor={id}>{label}<input id={id} {...props} /></label> }
 export function Feedback({ children, error = false }) { return <p role={error ? 'alert' : 'status'} className={`feedback ${error ? 'feedback-error' : ''}`}>{children}</p> }

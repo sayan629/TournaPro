@@ -143,7 +143,7 @@ export function TournamentManagement({ user, events }) {
   const owned = events.filter(event => event.owner === emailKey(user.email))
   const visible = owned.filter(event => event.name.toLowerCase().includes(query.trim().toLowerCase()) && (sport === 'All sports' || sport === event.sport))
   return <div className="account-page">
-    <div className="management-heading"><h1>Tournament management</h1><Link className="button" to="/organizer/tournaments/new">Create tournament</Link></div>
+    <div className="management-heading"><h1>Tournament management</h1><Link className="button animate-pop" to="/organizer/tournaments/new">Create tournament</Link></div>
     <div className="management-grid management-metrics">
       <Card><p>My tournaments</p><strong>{owned.length}</strong></Card>
       <Card><p>Registration open</p><strong>{owned.filter(event => event.status === 'Registration open').length}</strong></Card>
@@ -185,10 +185,10 @@ export function ManagedTournament({ user, events, saveEvent }) {
     <Link to="/organizer">← Tournament management</Link>
     <Card className="management-heading">
       <div><Badge>{event.status}</Badge><h1>{event.name}</h1><p>{event.description}</p></div>
-      {event.status === 'Draft' && <Link className="button secondary" to={base + '/edit'}>Edit draft</Link>}
-      {event.visibility === 'Public' && event.status !== 'Draft' && <Link className="button secondary" to={'/tournaments/' + slug}>View public page</Link>}
+      {event.status === 'Draft' && <Link className="button animate-pop secondary" to={base + '/edit'}>Edit draft</Link>}
+      {event.visibility === 'Public' && event.status !== 'Draft' && <Link className="button animate-pop secondary" to={'/tournaments/' + slug}>View public page</Link>}
     </Card>
-    {event.status !== 'Draft' && <div className="account-actions"><Link className="button" to={base + '/registrations'}>Review registrations</Link><Link className="button secondary" to={'/fixtures?tournament=' + slug}>Manage fixtures</Link></div>}
+    {event.status !== 'Draft' && <div className="account-actions"><Link className="button animate-pop" to={base + '/registrations'}>Review registrations</Link><Link className="button animate-pop secondary" to={'/fixtures?tournament=' + slug}>Manage fixtures</Link></div>}
     <Card><h2>Tournament configuration</h2><TournamentConfig event={event} /></Card>
     <Card><h2>Tournament status</h2>
       <div className="account-actions">

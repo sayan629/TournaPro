@@ -104,7 +104,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
       <main id="main" tabIndex={-1} className="auth-main">
         <Card className="auth-card">
           <div className="auth-heading">
-            <Link to="/" aria-label="TournaPro workspace"><img src="/logo.png" alt="" width="60" height="40" /></Link>
+            <Link to="/" aria-label="TournaPro workspace"><img className="animate-float" src="/logo.png" alt="" width="60" height="40" /></Link>
             <h1>{title}</h1>
             <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
@@ -147,7 +147,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
                     {login && <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>}
                     <div className={login ? 'password-field' : ''}>
                       {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: login ? 'Your password' : 'Min. 6 characters' })}
-                      {login && <button type="button" className="password-toggle" aria-pressed={visible}
+                      {login && <button type="button" className="password-toggle animate-pop" aria-pressed={visible}
                         onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>}
                     </div>
                   </div>

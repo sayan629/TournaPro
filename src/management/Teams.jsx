@@ -28,13 +28,13 @@ export function MyTeams({ user, teams, saveTeam }) {
   const other = teams.filter(team => !own.includes(team))
   const activity = teams.flatMap(team => team.membership.filter(item => item.email === email).map(item => ({ team, item })))
   return <div className="account-page">
-    <div className="management-heading"><h1>My teams</h1>{user.role === 'manager' && <Link className="button" to="/teams/new">Create team</Link>}</div>
+    <div className="management-heading"><h1>My teams</h1>{user.role === 'manager' && <Link className="button animate-pop" to="/teams/new">Create team</Link>}</div>
     {own.length ? <div className="management-grid">{own.map(team => <Card key={team.id}>
       <div className="management-row"><TeamMark team={team} /><Badge>{team.sport}</Badge></div>
       <h2>{team.name}</h2><p>{team.manager} · {team.location}</p>
       <p className="management-divider">{team.roster.length} roster {team.roster.length === 1 ? 'member' : 'members'}</p>
       <div className="account-actions management-divider">
-        <Link className="button secondary" to={'/teams/' + team.id}>View roster</Link>
+        <Link className="button animate-pop secondary" to={'/teams/' + team.id}>View roster</Link>
         {managesTeam(user, team) && <Link to={'/teams/' + team.id + '/edit'} aria-label={'Edit ' + team.name}>Edit</Link>}
       </div>
     </Card>)}</div> : <Card><EmptyState title="No teams yet">Accept an invitation or request to join a demo team.</EmptyState></Card>}
@@ -212,7 +212,7 @@ export function TeamDetails({ user, teams, saveTeam }) {
   return <div className="account-page">
     <Link to="/teams">← My teams</Link>
     <Card className="management-heading"><TeamMark team={team} /><div><h1>{team.name}</h1><p>{team.sport} · {team.location} · Managed by {team.manager}</p><p>{team.description}</p></div>
-      {manager && <Link className="button" to={'/teams/' + id + '/edit'}>Edit team</Link>}
+      {manager && <Link className="button animate-pop" to={'/teams/' + id + '/edit'}>Edit team</Link>}
     </Card>
     {state?.notice && <Feedback>{state.notice}</Feedback>}
     {manager ? <RosterEditor key={team.id} team={team} saveTeam={saveTeam} /> : <Card>

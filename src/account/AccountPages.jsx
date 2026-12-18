@@ -50,7 +50,7 @@ export function AccountLayout({ user, signOut, live }) {
       <div className="account-content">
         <header>
           <div className="account-header-start">
-            <button className="button secondary account-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="account-nav" onClick={toggleSidebar}>
+            <button className="button animate-pop secondary account-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="account-nav" onClick={toggleSidebar}>
               <span aria-hidden="true">☰</span>{collapsed ? 'Show sidebar' : 'Hide sidebar'}
             </button>
             <span>{roles[user.role]}</span>
@@ -68,7 +68,7 @@ export function Dashboard({ user }) {
     <div className="account-page">
       <h1>{roles[user.role]} dashboard</h1>
       <Card><h2>Welcome, {user.name}</h2><p>Manage your demo profile and preferences.</p>
-        <Link className="button" to="/profile">View profile</Link>
+        <Link className="button animate-pop" to="/profile">View profile</Link>
       </Card>
     </div>
   )
@@ -81,7 +81,7 @@ export function Profile({ user }) {
       <Card className="profile-summary">
         <Avatar src={user.avatar} name={user.name} />
         <div><Badge>{roles[user.role]}</Badge><h2>{user.name}</h2><p>{user.location || 'Location not set'}</p></div>
-        <Link className="button" to="/profile/edit">Edit profile</Link>
+        <Link className="button animate-pop" to="/profile/edit">Edit profile</Link>
       </Card>
       {user.id && <Card><h2>Account ID</h2><p>{user.id}</p></Card>}
       <Card><h2>About</h2><p>{user.bio || 'You haven’t added a bio yet.'}</p></Card>

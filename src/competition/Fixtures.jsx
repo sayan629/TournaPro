@@ -84,7 +84,7 @@ export function Fixtures({ events, fixtures, user, saveFixture }) {
       <Input id="fixture-date-filter" label="Date filter" type="date" value={filters.date || ''} onChange={event => update('date')(event.target.value)} />
     </Card>
     {days.length > 0 && <div className="fixture-calendar" role="group" aria-label="Match dates">
-      {days.map(date => <button key={date} aria-pressed={filters.date === date} onClick={() => update('date')(filters.date === date ? '' : date)}>
+      {days.map(date => <button className="animate-pop" key={date} aria-pressed={filters.date === date} onClick={() => update('date')(filters.date === date ? '' : date)}>
         <span>{displayDate(date)}</span><strong>{source.filter(item => item.start.startsWith(date)).length}</strong>
       </button>)}
     </div>}

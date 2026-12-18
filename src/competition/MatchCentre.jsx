@@ -11,7 +11,7 @@ function TeamTiles({ sides, values, captions, className = '' }) {
 }
 
 function CricketScore({ fixture, score }) {
-  return <div className="cricket-innings">{(fixture.inningsOrder?.length ? [...fixture.inningsOrder, ...[0,1].filter(side=>!fixture.inningsOrder.includes(side))] : [0,1]).map((index, innings) => <section key={index}>
+  return <div className="cricket-innings">{(fixture.inningsOrder?.length ? [...fixture.inningsOrder, ...[0,1].filter(side=>!fixture.inningsOrder.includes(side))] : [0,1]).map((index, innings) => <section className="animate-in" key={index}>
     <span>Innings {innings + 1}</span><h3>{fixture.sides[index]}</h3>
     <strong>{score['runs' + index] ?? '—'}/{score['wickets' + index] ?? '—'}</strong>
     <p>{score['overs' + index] ?? '—'} overs</p>

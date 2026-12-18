@@ -15,9 +15,9 @@ export function PlayerDashboard({ user, visibleEvents }) {
       <h1>{roles[user.role]} dashboard</h1>
       <Card className="dashboard-welcome">
         <div><Badge>DEMO OVERVIEW</Badge><h2>Welcome, {user.name}</h2><p>Browse sample tournaments, upcoming fixtures, and recent results.</p></div>
-        <Link className="button" to="/tournaments">Browse tournaments</Link>
+        <Link className="button animate-pop" to="/tournaments">Browse tournaments</Link>
       </Card>
-      <section aria-labelledby="overview-title">
+      <section className="animate-in" aria-labelledby="overview-title">
         <h2 id="overview-title">Tournament overview</h2>
         <div className="tournament-grid">
           {overview.filter(event => visibleEvents.some(item => item.slug === event.slug)).map(event => <TournamentCard key={event.slug} event={event} heading="h3" />)}

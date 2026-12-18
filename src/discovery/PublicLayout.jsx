@@ -17,8 +17,8 @@ export function PublicLayout({ user, live }) {
             <NavLink to="/tournaments">Explore tournaments</NavLink>
             <NavLink to="/matches">Match centre</NavLink>
           </nav>
-          {user ? <Link className="button" to="/dashboard">Dashboard</Link> :
-            <div className="public-actions"><Link to="/login">Sign in</Link><Link className="button" to="/register">Get started</Link></div>}
+          {user ? <Link className="button animate-pop" to="/dashboard">Dashboard</Link> :
+            <div className="public-actions"><Link to="/login">Sign in</Link><Link className="button animate-pop" to="/register">Get started</Link></div>}
         </div>
       </header>
       <main id="main" tabIndex={-1}><Outlet /></main>
