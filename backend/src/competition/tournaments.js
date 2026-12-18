@@ -101,6 +101,7 @@ export function createTournamentRoutes({ Tournament, authenticate, database, not
     const event = await Tournament.findById(id(req.params.tournamentId)).select('+resumeStatus').lean()
     if (!event) missing('Tournament')
     if (!canManageTournament(req.auth.user, event)) forbidden()
+    if (event.moderation === 'suspended') forbidden()
     const status = nextStatus(event, target, clock())
     const fields = status === 'suspended' ? { $set: { status, resumeStatus: event.status } } :
       { $set: { status }, $unset: { resumeStatus: '' } }

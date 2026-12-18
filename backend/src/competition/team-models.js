@@ -12,6 +12,7 @@ const teamSchema = new Schema({
   description: { type: String, maxlength: 600 },
   logoKey: String,
   active: { type: Boolean, default: true },
+  moderation: { type: String, enum: ['approved', 'suspended'] },
   revision: { type: Number, default: 0, select: false },
 }, { timestamps: true })
 teamSchema.index({ owner: 1, sport: 1, nameKey: 1 }, { unique: true })

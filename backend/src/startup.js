@@ -22,10 +22,12 @@ import { createStandingsRoutes, refreshStandings } from './matches/standings.js'
 import { communicationModels } from './realtime/models.js'
 import { createCommunicationRoutes, createNoticeWriter } from './realtime/notifications.js'
 import { attachRealtime } from './realtime/sockets.js'
+import { adminModels } from './admin/models.js'
+import { createAdminRoutes } from './admin/routes.js'
 
 async function createRoutes(database, config, { configureRealtime, changed }) {
   const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
-  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
   configureRealtime({ verifyToken: auth.verifyToken, models })
   const notify = createNoticeWriter(models)
   const limit = rateLimit({
@@ -34,7 +36,7 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
     handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many changes. Try again later.')),
   })
   return api => {
-    api.use(['/teams', '/tournaments', '/registrations', '/matches', '/notifications'], limit)
+    api.use(['/teams', '/tournaments', '/registrations', '/matches', '/notifications', '/admin', '/reports'], limit)
     api.use('/auth', auth.router)
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify, changed }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
@@ -43,6 +45,7 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
     api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))
     api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
+    api.use(createAdminRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
   }
 }

@@ -21,6 +21,7 @@ const schema = new Schema({
   location: { type: String, required: true }, venue: { type: String, required: true },
   timezone: { type: String, required: true }, description: String, rules: String,
   config: { type: Schema.Types.Mixed, required: true },
+  moderation: { type: String, enum: ['approved', 'rejected', 'suspended', 'cancelled'] },
   bannerKey: String,
   fixturesGeneratedAt: Date,
   fixtureRevision: { type: Number, default: 0, select: false },
