@@ -81,6 +81,12 @@ export function createTeamRoutes({ connection, models, authenticate }) {
     respond(res, teamRow(team), 201)
   })
 
+  router.get('/mine', authenticate, async (req, res) => {
+    const memberships = await TeamMembership.find({ user: uid(req) }, 'team').lean()
+    respond(res, await list(Team, { active: true, _id: { $in: memberships.map(item => item.team) } },
+      paging(req.query), undefined, publicTeam))
+  })
+
   router.get('/inbox', authenticate, async (req, res) =>
     respond(res, await list(TeamInvitation, { user: uid(req) }, paging(req.query))))
 

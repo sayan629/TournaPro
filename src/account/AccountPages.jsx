@@ -63,6 +63,7 @@ export function Profile({ user }) {
         <div><Badge>{roles[user.role]}</Badge><h2>{user.name}</h2><p>{user.location || 'Location not set'}</p></div>
         <Link className="button" to="/profile/edit">Edit profile</Link>
       </Card>
+      {user.id && <Card><h2>Account ID</h2><p>{user.id}</p></Card>}
       <Card><h2>About</h2><p>{user.bio || 'You haven’t added a bio yet.'}</p></Card>
     </div>
   )

@@ -7,6 +7,7 @@ import { LiveLanding, LiveDiscovery, LiveTournament } from './discovery'
 import { Card, Feedback, Loader } from '../components'
 import { request } from '../api'
 import { LiveProfileEdit, LiveSettings } from './profile'
+import { LiveTeams, LiveTeamEditor, LiveTeamDetails } from './teams'
 
 function Pending() {
   return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
@@ -29,6 +30,10 @@ export default function LiveApp() {
       <Route path="/forgot-password" element={<AuthScreen key="forgot" live mode="forgot" onRequestReset={email => request('/auth/forgot-password', { method: 'POST', body: { email } })} />} />
       <Route path="/reset-password" element={<AuthScreen key="reset" live mode="reset" onReset={(token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password } })} />} />
       <Route element={user ? <AccountLayout user={user} signOut={signOut} live /> : <Navigate to="/login" replace />}>
+        <Route path="/teams" element={user && <LiveTeams session={session} />} />
+        <Route path="/teams/new" element={user && ["manager","admin"].includes(user.role) ? <LiveTeamEditor session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/teams/:id" element={user && <LiveTeamDetails session={session} />} />
+        <Route path="/teams/:id/edit" element={user && <LiveTeamEditor session={session} />} />
         <Route path="/profile" element={user && <Profile user={user} />} />
         <Route path="/profile/edit" element={user && <LiveProfileEdit session={session} />} />
         <Route path="/settings" element={user && <LiveSettings session={session} />} />
