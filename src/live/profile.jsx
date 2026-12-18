@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { GoogleSignIn } from '../account/GoogleSignIn'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, Feedback, Input } from '../components'
-import { request } from '../api'
+import { request, resolveMediaUrl } from '../api'
 import { accountView } from '../account/session'
 import { uploadImage, validateImage } from './media'
 
 export function ImagePicker({ file, setFile, current, error, setError }) {
   const [preview, setPreview] = useState('')
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
-  return <>{(file ? preview : current) && <img className="avatar" src={file ? preview : current} alt="Image preview" />}
+  return <>{(file ? preview : current) && <img className="avatar" src={file ? preview : resolveMediaUrl(current)} alt="Image preview" />}
     <Input id="media-file" label="Choose PNG (1 MiB maximum)" type="file" accept="image/png" onChange={e => {
       const next = e.target.files[0]
       if (!next) return

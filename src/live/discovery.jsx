@@ -8,12 +8,13 @@ import { Resource } from './resource'
 import { useResource } from './useResource'
 import { useRealtime } from './realtime'
 import { Avatar } from '../account/Avatar'
+import { resolveMediaUrl } from '../api'
 import { TournamentBracket } from '../premium/TournamentBracket'
 
 const statusLabels = { registration_open: 'Registration open', registration_closed: 'Registration closed', upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', cancelled: 'Cancelled', draft: 'Draft', suspended: 'Suspended' }
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout', swiss: 'Swiss' }
 function eventView(event) {
-  return { ...event, status: statusLabels[event.status], format: formats[event.format], image: event.bannerKey || event.bannerMedia ? '/api/v1/tournaments/' + event._id + '/banner' : undefined }
+  return { ...event, status: statusLabels[event.status], format: formats[event.format], image: event.bannerKey || event.bannerMedia ? resolveMediaUrl('/api/v1/tournaments/' + event._id + '/banner') : undefined }
 }
 export function LiveLanding({ user }) {
   const result = useResource('/tournaments?limit=3')
@@ -190,7 +191,7 @@ export function PublicTeam({ user }) {
   const { id } = useParams()
   const result = useResource('/teams/' + id)
   return <div className="public-wrap public-section"><Resource result={result}>{team => <Card className="identity-card">
-    <div className="identity-heading">{(team.logoKey || team.logoMedia) ? <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" /> :
+    <div className="identity-heading">{(team.logoKey || team.logoMedia) ? <img className="team-mark" src={resolveMediaUrl('/api/v1/teams/'+team._id+'/logo')} alt="" /> :
       <span className="identity-mark" aria-hidden="true">{team.name.slice(0, 2).toUpperCase()}</span>}
       <div><Badge>{team.sport}</Badge><h1>{team.name}</h1></div></div><p>{team.location}</p><p>{team.description}</p>
     <div className="account-actions">{user && <Link className="button animate-pop" to={'/teams/'+id}>View membership</Link>}{user && <Link to={"/reports?targetType=team&targetId="+id}>Report team</Link>}<Link to="/tournaments">Browse tournaments</Link></div>

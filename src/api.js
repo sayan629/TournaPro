@@ -1,4 +1,10 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
+// Media endpoints returned by the API are rooted at the backend host.
+export function resolveMediaUrl(value, apiBase = API_BASE_URL) {
+  if (!value || !value.startsWith('/api/v1/') || !/^https?:\/\//i.test(apiBase)) return value
+  return new URL(value, apiBase).href
+}
+
 export const demoMode = import.meta.env.DEV && (import.meta.env.MODE === 'test' || import.meta.env.VITE_DEMO_MODE === 'true')
 export const sessionKey = 'tournapro.accessToken'
 

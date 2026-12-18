@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, Feedback, Input, Badge } from '../components'
 import { sports } from '../discovery/tournaments'
-import { request } from '../api'
+import { request, resolveMediaUrl } from '../api'
 import { Resource } from './resource'
 import { useResource } from './useResource'
 import { ImagePicker } from './profile'
@@ -31,7 +31,7 @@ function ActionStatus({ action }) {
 }
 function logo(team) { return team.logoKey || team.logoMedia ? '/api/v1/teams/' + team._id + '/logo' : undefined }
 function TeamCard({ team, children }) {
-  return <Card className="identity-card"><div className="identity-heading">{logo(team) ? <img className="team-mark" src={logo(team)} alt="" /> :
+  return <Card className="identity-card"><div className="identity-heading">{logo(team) ? <img className="team-mark" src={resolveMediaUrl(logo(team))} alt="" /> :
     <span className="identity-mark" aria-hidden="true">{team.name.slice(0, 2).toUpperCase()}</span>}
     <div><Badge>{team.sport}</Badge><h2><Link to={'/teams/' + team._id}>{team.name}</Link></h2></div></div><p>{team.location}</p><p>{team.description}</p>{children}</Card>
 }
