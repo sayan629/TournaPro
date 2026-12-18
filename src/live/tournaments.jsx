@@ -11,7 +11,7 @@ import { ImagePicker } from './profile'
 import { uploadImage } from './media'
 import { TournamentCode } from './accessCodes'
 
-const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout' }
+const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout', swiss: 'Swiss' }
 const statuses = { draft:'Draft', upcoming:'Upcoming', registration_open:'Registration open', registration_closed:'Registration closed', ongoing:'Ongoing', completed:'Completed', cancelled:'Cancelled', suspended:'Suspended', archived:'Archived' }
 const inverse = (map, value) => Object.keys(map).find(key => map[key] === value)
 const title = value => value[0].toUpperCase() + value.slice(1)
@@ -29,7 +29,7 @@ function payload(draft) {
   if (draft.sport === 'Football') { config.duration = Number(config.duration); for (const key of ['extraTime','penalties']) config[key] = config[key] === 'Enabled' }
   const bestKey = { Badminton:'games', Volleyball:'sets', Esports:'series' }[draft.sport]
   if (bestKey) { config.bestOf = Number(config[bestKey].at(-1)); delete config[bestKey] }
-  for (const key of ['overs','playingXI','points','periods','periodLength','overtime','setPoints','decidingPoints']) if (key in config) config[key] = Number(config[key])
+  for (const key of ['overs','playingXI','points','periods','periodLength','overtime','setPoints','decidingPoints','minutes','rounds']) if (key in config) config[key] = Number(config[key])
   return { ...Object.fromEntries(['name','slug','sport','description','location','venue','timezone','rules'].map(key => [key,draft[key]])), config,
     format: inverse(formats,draft.format), entryType: draft.entryType.toLowerCase(), visibility: draft.visibility.toLowerCase(),
     capacity: Number(draft.capacity), ...(draft.entryType === 'Team' && { minRoster:Number(draft.minRoster), maxRoster:Number(draft.maxRoster) }),

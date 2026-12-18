@@ -4,7 +4,7 @@ import esports from './images/image_4.webp'
 
 export const sports = [
   ['Cricket', '#38bdf8'], ['Football', '#34d399'], ['Badminton', '#f472b6'],
-  ['Basketball', '#fb923c'], ['Volleyball', '#facc15'], ['Esports', '#a78bfa'],
+  ['Basketball', '#fb923c'], ['Volleyball', '#facc15'], ['Esports', '#a78bfa'], ['Chess', '#cbd5e1'],
 ]
 
 export const tournaments = [

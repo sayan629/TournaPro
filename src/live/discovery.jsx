@@ -10,7 +10,7 @@ import { useRealtime } from './realtime'
 import { Avatar } from '../account/Avatar'
 
 const statusLabels = { registration_open: 'Registration open', registration_closed: 'Registration closed', upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', cancelled: 'Cancelled', draft: 'Draft', suspended: 'Suspended' }
-const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout' }
+const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout', swiss: 'Swiss' }
 function eventView(event) {
   return { ...event, status: statusLabels[event.status], format: formats[event.format], image: event.bannerKey || event.bannerMedia ? '/api/v1/tournaments/' + event._id + '/banner' : undefined }
 }
@@ -47,8 +47,8 @@ export function LiveDiscovery() {
   </div>
 }
 function entryLabel(entries, id) { return entries?.find(entry => entry.id === id)?.label || 'Awaiting participant' }
-export function MatchTable({ data }) {
-  return data.items.length ? <Table columns={['Round', 'Match', 'Schedule', 'Status']} rows={data.items.map(item => [item.group || item.round, <Link key={item._id} to={'/matches/' + item._id}>{item.sides.map(id => entryLabel(data.entries, id)).join(' vs ')}</Link>, item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : 'Unscheduled', item.status])} /> : <EmptyState title="No fixtures published">Fixtures will appear when generated.</EmptyState>
+export function MatchTable({ data, sport }) {
+  return data.items.length ? <Table columns={['Round', 'Match', 'Schedule', 'Status']} rows={data.items.map(item => [item.group || item.round, <Link key={item._id} to={'/matches/' + item._id}>{item.sides.map((id, side) => sport === 'Chess' ? (side === 0 ? 'White: ' : 'Black: ') + entryLabel(data.entries, id) : entryLabel(data.entries, id)).join(' · ')}</Link>, item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : 'Unscheduled', item.status])} /> : <EmptyState title="No fixtures published">Fixtures will appear when generated.</EmptyState>
 }
 function OrganizerName({ id }) {
   const result = useResource('/users/' + id + '/profile')
@@ -74,7 +74,7 @@ function Pagination({ data, change }) {
   </div>
 }
 
-function FixtureList({ base, token, refresh }) {
+function FixtureList({ base, token, refresh, event }) {
   const [filters, setFilters] = useState({})
   const [page, setPage] = useState(1)
   const query = new URLSearchParams({ limit: '20', page: String(page) })
@@ -93,7 +93,7 @@ function FixtureList({ base, token, refresh }) {
       <Input id="fixture-round" label="Round" type="number" min={1} max={256} value={filters.round || ''} onChange={e => change('round', e.target.value)} />
       <Input id="fixture-date" label="Date (UTC)" type="date" value={filters.date || ''} onChange={e => change('date', e.target.value)} />
     </div>
-    <Resource result={result}>{data => <><MatchTable data={data} /><Pagination data={data} change={setPage} /></>}</Resource>
+    <Resource result={result}>{data => <><MatchTable data={data} sport={event.sport} /><Pagination data={data} change={setPage} /></>}</Resource>
   </Card>
 }
 
@@ -114,10 +114,14 @@ function StandingsPanel({base, token, refresh, event}) {
   return <Card><h2>{event.entryType === 'team' ? 'Team standings' : 'Participant standings'}</h2>
     <Resource result={result}>{data => data.items.length ? <>
       <p>{data.tieBreak}</p>
+      {event.sport === 'Chess' && data.champion && <p>Champion: {entryLabel(data.entries, data.champion)}</p>}
+      {event.sport === 'Chess' ? <Table columns={['Rank','Player','Played','Won','Lost','Drawn','Points','Buchholz','Sonneborn-Berger','Win %']}
+        rows={data.items.map(row => [row.rank, entryLabel(data.entries,row.participant),row.played,row.won,row.lost,row.drawn,row.points,
+          row.metrics.buchholz,row.metrics.sonnebornBerger,row.metrics.winPercentage.toFixed(1)+'%'])} /> :
       <Table columns={['Group','Rank','Participant','Played','Won','Lost','Drawn','Points','For','Against','Difference','Qualification']}
         rows={data.items.map(row => [row.group || 'League', row.rank, entryLabel(data.entries,row.participant),
           row.played,row.won,row.lost,row.drawn,row.points,row.metrics.for+' '+row.metrics.unit,
-          row.metrics.against+' '+row.metrics.unit,row.metrics.difference ?? 'Unavailable',row.qualification])} />
+          row.metrics.against+' '+row.metrics.unit,row.metrics.difference ?? 'Unavailable',row.qualification])} />}
     </> : <EmptyState title="No standings yet">Confirmed results will populate this table.</EmptyState>}</Resource>
   </Card>
 }
@@ -150,6 +154,7 @@ function StatisticsPanel({base, token, refresh, event}) {
     {data.items.length ? <Table columns={['Participant','Played','Won','Lost','Drawn','For','Against','Additional metrics']}
       rows={data.items.map(row => [entryLabel(data.entries, row.participant), row.played, row.won, row.lost, row.drawn,
         row.metrics.for + ' ' + row.metrics.unit, row.metrics.against + ' ' + row.metrics.unit,
+        event.sport === 'Chess' ? (row.metrics.winPercentage ?? 0).toFixed(1) + '% wins' :
         row.metrics.wicketsTaken !== undefined ? row.metrics.wicketsTaken + ' wickets taken, ' + row.metrics.wicketsLost + ' lost' :
           row.metrics.pointsFor !== undefined ? row.metrics.pointsFor + ' points/rounds for, ' + row.metrics.pointsAgainst + ' against' : '—'])} /> :
       <p>No completed match statistics yet.</p>}

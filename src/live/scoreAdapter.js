@@ -1,8 +1,11 @@
+import { chessPayload } from '../competition/chessResult'
+
 export function scoreView(event, score) {
   if(!score)return undefined
   const result={}
   const fill=(prefix,rows)=>rows?.forEach((row,index)=>row.forEach((value,side)=>{result[prefix+(index+1)+side]=String(value)}))
   switch(event.sport){
+    case 'Chess': return score
     case 'Cricket': for(const innings of score.innings){const side=innings.side;for(const key of ['runs','wickets','overs'])result[key+side]=String(innings[key])}break
     case 'Football': score.goals.forEach((value,side)=>{result['goals'+side]=String(value)});score.penalties?.forEach((value,side)=>{result['pk'+side]=String(value)});if(score.minute!==undefined)result.minute=String(score.minute);break
     case 'Badminton':fill('g',score.games);break
@@ -32,6 +35,7 @@ export function scorePayload(event,fields){
     return result
   }
   switch(event.sport){
+    case 'Chess':return chessPayload(fields)
     case 'Cricket': {
       const first = value('battingFirst') === '1' ? 1 : 0
       return {innings:[first,1-first].filter(side=>['runs','wickets','overs'].some(key=>value(key+side)!=='')).map(side=>({side,runs:numeric('runs'+side),wickets:numeric('wickets'+side),overs:value('overs'+side)}))}

@@ -10,7 +10,7 @@ export function Landing({ user, visibleEvents, live }) {
         <div className="public-wrap hero-grid">
           <div>
             <h1>Run every sport.<br />Follow every score.</h1>
-            <p>Explore tournaments, follow teams, and check fixtures and results across six sports.</p>
+            <p>Explore tournaments, follow players and teams, and check fixtures and results across seven sports.</p>
             <div className="public-actions">
               <Link className="button animate-pop" to="/tournaments">Explore tournaments</Link>
               <Link className="button animate-pop secondary" to={user ? '/dashboard' : '/register'}>{user ? 'Open dashboard' : 'Create an account'}</Link>

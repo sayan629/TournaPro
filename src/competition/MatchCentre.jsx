@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, Feedback, Input, Table } from '../components'
 import { sports } from '../discovery/tournaments'
+import { ChessFields } from './ChessFields'
+import { chessPayload } from './chessResult'
 import { basketballTotals, demoScores, entryGroups, evaluateScore, scorePairs, scoreSettings, scoringLabels, seriesTotals } from './scoring'
 
 function TeamTiles({ sides, values, captions, className = '' }) {
@@ -74,8 +76,16 @@ function EsportsScore({ fixture, event, score }) {
   </div>
 }
 
+function ChessScore({ fixture, score }) {
+  const label = score.result === 'forfeit' ? 'Forfeit · ' + score.forfeitSide + ' forfeited' :
+    score.result === 'draw' ? 'Draw' : score.result === 'white' ? 'White wins' : 'Black wins'
+  return <><TeamTiles sides={fixture.sides} values={score.result === 'draw' ? ['½','½'] :
+    (score.result === 'white' || score.forfeitSide === 'black') ? ['1','0'] : ['0','1']} captions={['White','Black']} />
+    <p className="score-outcome">{label}{score.tiebreakWinner && ' · Tiebreak: ' + score.tiebreakWinner}</p></>
+}
+
 const boards = { Cricket: CricketScore, Football: FootballScore, Badminton: BadmintonScore,
-  Basketball: BasketballScore, Volleyball: VolleyballScore, Esports: EsportsScore }
+  Basketball: BasketballScore, Volleyball: VolleyballScore, Esports: EsportsScore, Chess: ChessScore }
 
 function ScoreEntry({ fixture, event, source, save, close }) {
   const [error, setError] = useState('')
@@ -85,7 +95,7 @@ function ScoreEntry({ fixture, event, source, save, close }) {
     submission.preventDefault()
     const fields = new FormData(submission.currentTarget)
     const status = submission.nativeEvent.submitter?.value || 'Live'
-    const score = Object.fromEntries(groups.flatMap(group => group.fields.map(field => [field.id, String(fields.get(field.id) || '').trim()])))
+    const score = event.sport === 'Chess' ? chessPayload(fields) : Object.fromEntries(groups.flatMap(group => group.fields.map(field => [field.id, String(fields.get(field.id) || '').trim()])))
     const reason = String(fields.get('reason') || '').trim()
     if ((correction || status === 'Abandoned') && !reason) { setError('Enter a reason for this change.'); return }
     const result = status === 'Abandoned' ? { winner: undefined } : evaluateScore(score, event, fixture, status === 'Completed')
@@ -101,6 +111,7 @@ function ScoreEntry({ fixture, event, source, save, close }) {
   return <Card className="score-editor">
     <h2>{correction ? 'Correct completed result' : 'Enter ' + event.sport.toLowerCase() + ' score'}</h2>
     <form className="account-form" onSubmit={submit}>
+      {event.sport === 'Chess' && <ChessFields sides={fixture.sides} score={source} knockout={event.format === 'Single elimination'} />}
       {groups.map(group => <fieldset key={group.title}>
         <legend>{group.side === undefined ? group.title : group.title + ' · ' + fixture.sides[group.side]}</legend>
         <div className="management-fields">{group.fields.map(field =>

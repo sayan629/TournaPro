@@ -1,6 +1,6 @@
 export const scoringLabels = {
   Cricket: 'Innings scorecard', Football: 'Match scoreboard', Badminton: 'Game-by-game score',
-  Basketball: 'Period box score', Volleyball: 'Set-by-set scoreboard', Esports: 'Series and map results',
+  Basketball: 'Period box score', Volleyball: 'Set-by-set scoreboard', Esports: 'Series and map results', Chess: 'Chess result',
 }
 
 export const demoScores = {
@@ -123,6 +123,14 @@ function validateSeries(score, event, complete) {
 }
 
 export function evaluateScore(score, event, fixture, complete) {
+  if (event.sport === 'Chess') {
+    if (!['white','black','draw','forfeit'].includes(score.result)) return fail('Select a chess result.')
+    if (score.result === 'forfeit' && !['white','black'].includes(score.forfeitSide)) return fail('Select the forfeiting player.')
+    const knockout = event.format === 'Single elimination' || /final|knockout/i.test(fixture.round || '')
+    if (complete && knockout && score.result === 'draw' && !['white','black'].includes(score.tiebreakWinner)) return fail('Select the tiebreak winner.')
+    const victor = score.result === 'forfeit' ? (score.forfeitSide === 'white' ? 'black' : 'white') : score.result === 'draw' ? score.tiebreakWinner : score.result
+    return { winner: complete && victor ? (victor === 'white' ? 0 : 1) : null }
+  }
   for (const group of entryGroups(event)) {
     for (const field of group.fields) {
       if (!score[field.id] || field.text) continue

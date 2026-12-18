@@ -27,13 +27,18 @@ export const sportSettings = {
     types: ['Team', 'Individual'],
     fields: [['title', 'Game title', 'Valorant'], ['platform', 'Platform', 'PC'], ['region', 'Server region', 'Asia'], ['series', 'Series length', 'Best of 3', ['Best of 1', 'Best of 3', 'Best of 5']]],
   },
+  Chess: {
+    types: ['Individual'],
+    fields: [['minutes', 'Minutes per player', 30, 1, 180], ['rounds', 'Swiss rounds', 5, 1, 63]],
+  },
 }
 
 export function configDefaults(sport) {
   return Object.fromEntries(sportSettings[sport].fields.map(([id, , value]) => [id, value]))
 }
 
-export const formats = ['Single elimination', 'Round robin', 'Group stage and knockout']
+export const formats = ['Single elimination', 'Round robin', 'Group stage and knockout', 'Swiss']
+export const formatsFor = sport => sport === 'Chess' ? [formats[0], formats[1], formats[3]] : formats.slice(0, 3)
 
 export const draftDefaults = {
   name: '', sport: 'Cricket', description: '', visibility: 'Public', format: formats[0],
@@ -71,10 +76,13 @@ export function publishStatus(event) {
 export function configurationIssue(event, step) {
   if (step === 0 && (!event.name.trim() || !event.description.trim())) return 'Enter a tournament name and description.'
   if (step === 1) {
+    if (!formatsFor(event.sport).includes(event.format)) return 'Choose a format supported by this sport.'
+    if (event.format === 'Swiss' && +event.config.rounds >= +event.capacity) return 'Swiss rounds must be fewer than the entry capacity.'
     if (sportSettings[event.sport].fields.some(([id]) => !String(event.config[id]).trim())) return 'Complete all sport settings.'
     if (event.sport === 'Volleyball' && +event.config.decidingPoints >= +event.config.setPoints) return 'Deciding sets must use fewer points than regular sets.'
   }
   if (step === 2) {
+    if (event.format === 'Swiss' && +event.config.rounds >= +event.capacity) return 'Swiss rounds must be fewer than the entry capacity.'
     if (event.opens > event.closes) return 'Registration must open before or on its closing date.'
     if (event.entryType === 'Team' && +event.minRoster > +event.maxRoster) return 'Minimum roster size cannot exceed the maximum.'
     if (event.sport === 'Cricket' && +event.config.playingXI > +event.maxRoster) return 'The Playing XI limit cannot exceed the maximum roster size.'

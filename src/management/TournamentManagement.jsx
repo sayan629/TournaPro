@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, Feedback, Input, Table } from '../components'
 import { displayDate, sports } from '../discovery/tournaments'
 import { emailKey } from './teamData'
-import { configDefaults, configurationIssue, draftDefaults, formats, publishStatus, sportSettings, tournamentActions } from './tournamentData'
+import { configDefaults, configurationIssue, draftDefaults, formatsFor, publishStatus, sportSettings, tournamentActions } from './tournamentData'
 
 const steps = ['Basic information', 'Competition', 'Registration', 'Schedule', 'Review']
 
@@ -28,7 +28,7 @@ function TournamentConfig({ event }) {
     <div><dt>Registration window</dt><dd>{displayDate(event.opens)} – {displayDate(event.closes)}</dd></div>
     <div><dt>Tournament dates</dt><dd>{displayDate(event.start)} – {displayDate(event.end)}</dd></div>
     <div><dt>Venue and timezone</dt><dd>{event.venue} · {event.location} · {event.timezone}</dd></div>
-    {sportSettings[event.sport].fields.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{event.config[key]}</dd></div>)}
+    {sportSettings[event.sport].fields.filter(([key]) => key !== 'rounds' || event.format === 'Swiss').map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{event.config[key]}</dd></div>)}
     {event.rules && <div><dt>Eligibility and rules</dt><dd>{event.rules}</dd></div>}
   </dl>
 }
@@ -57,7 +57,7 @@ function Wizard({ event, user, saveEvent, live }) {
   }
 
   function changeSport(sport) {
-    setDraft(current => ({ ...current, sport, entryType: sportSettings[sport].types[0], minRoster: sport === 'Cricket' ? 11 : 2, config: configDefaults(sport) }))
+    setDraft(current => ({ ...current, sport, format: formatsFor(sport).includes(current.format) ? current.format : formatsFor(sport)[0], entryType: sportSettings[sport].types[0], minRoster: sport === 'Cricket' ? 11 : 2, config: configDefaults(sport) }))
   }
 
   async function submit(event) {
@@ -97,16 +97,16 @@ function Wizard({ event, user, saveEvent, live }) {
           <TextArea label="Tournament description" value={draft.description} change={set('description')} required />
         </>}
         {step === 1 && <div className="management-fields">
-          <Select label="Tournament format" value={draft.format} options={formats} change={set('format')} />
+          <Select label="Tournament format" value={draft.format} options={formatsFor(draft.sport)} change={set('format')} />
           <Select label="Participation type" value={draft.entryType} options={settings.types} change={set('entryType')} />
-          {settings.fields.map(([key, label, , range, max]) => Array.isArray(range) ?
+          {settings.fields.filter(([key]) => key !== 'rounds' || draft.format === 'Swiss').map(([key, label, , range, max]) => Array.isArray(range) ?
             <Select key={key} label={label} value={draft.config[key]} options={range} change={setConfig(key)} /> :
             <Input key={key} id={'sport-' + key} label={label} value={draft.config[key]} required type={range ? 'number' : 'text'}
               min={range} max={max} maxLength={80} onChange={event => setConfig(key)(event.target.value)} />)}
         </div>}
         {step === 2 && <>
           <div className="management-fields">
-            {field('capacity', 'Entry capacity', { type: 'number', min: 2, max: 256 })}
+            {field('capacity', 'Entry capacity', { type: 'number', min: 2, max: draft.sport === 'Chess' ? 64 : 256 })}
             {field('opens', live ? 'Registration opens (UTC)' : 'Registration opens', { type: 'date' })}
             {field('closes', live ? 'Registration closes (UTC)' : 'Registration closes', { type: 'date' })}
             {draft.entryType === 'Team' && <>

@@ -9,8 +9,8 @@ function fill(label, value) {
   fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } })
 }
 
-test('all six sports have configuration defaults and legal entry types', () => {
-  expect(Object.keys(sportSettings)).toHaveLength(6)
+test('all seven sports have configuration defaults and legal entry types', () => {
+  expect(Object.keys(sportSettings)).toHaveLength(7)
   for (const [sport, settings] of Object.entries(sportSettings)) {
     const event = { ...draftDefaults, sport, entryType: settings.types[0], config: configDefaults(sport) }
     expect(configurationIssue(event, 1)).toBe('')

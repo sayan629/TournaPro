@@ -147,7 +147,7 @@ export function createStandingsRoutes({ models, authenticate }) {
     const filter = { tournament, ...(req.query.group !== undefined && { group: text(req.query.group, 'group', 8) }) }
     const result = await list(models.Standing, filter, params, { group: 1, rank: 1, participant: 1 }, '-__v')
     const entries = await entryLabels(models, tournament, result.items.map(row => row.participant))
-    respond(res, { ...result, entries, sport: event.sport, tieBreak: rules[event.sport].tieBreak })
+    respond(res, { ...result, entries, sport: event.sport, champion: event.champion || null, tieBreak: rules[event.sport].tieBreak })
   })
   router.get('/tournaments/:tournamentId/groups', optionalAuth(authenticate), async (req, res) => {
     const tournament = id(req.params.tournamentId)

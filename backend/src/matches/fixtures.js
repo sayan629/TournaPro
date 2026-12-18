@@ -143,5 +143,28 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
     await changed(update)
     respond(res, match)
   })
+
+  router.patch('/matches/:matchId/chess-colours', authenticate, async (req, res) => {
+    object(req.body, [])
+    const matchId = id(req.params.matchId)
+    let update
+    const match = await database.transaction(async session => {
+      const document = await Match.findById(matchId).session(session)
+      if (!document) missing('Match')
+      const event = await lockEvent(models, document.tournament, req.auth.user, session)
+      if (event.sport !== 'Chess' || document.status !== 'scheduled' || !document.sides.every(Boolean) ||
+          document.sides.length !== 2 || same(document.sides[0], document.sides[1]))
+        conflict('Only an unstarted chess match with two distinct players can swap colours.')
+      const before = [...document.sides]
+      document.sides = [...before].reverse()
+      await document.save({ session })
+      await MatchAudit.create([{ match: matchId, actor: uid(req), action: 'colours_swapped', before, after: document.sides }], { session })
+      update = { type: 'fixture.rescheduled', tournament: String(event._id), match: matchId }
+      update.recipients = await notify(update, session)
+      return document
+    })
+    await changed(update)
+    respond(res, match)
+  })
   return router
 }

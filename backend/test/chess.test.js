@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { tournamentFields } from '../src/competition/tournament-rules.js'
+import { registrationInput } from '../src/competition/registrations.js'
 import { generatePlan } from '../src/matches/fixture-plan.js'
 import { balanceColors, swissRound } from '../src/matches/chess-pairing.js'
 import { evaluateScore } from '../src/matches/scoring.js'
@@ -9,6 +10,12 @@ import { progressChess } from '../src/matches/chess-progression.js'
 
 const event = { sport: 'Chess', format: 'swiss', config: { minutes: 30, rounds: 2 } }
 const completed = (sides, result, extra = {}) => ({ sides, stage: 'league', status: 'completed', score: { result, ...extra } })
+test('chess registration accepts only the authenticated individual', () => {
+  const individual = { sport: 'Chess', entryType: 'individual' }
+  assert.deepEqual(registrationInput(individual, {}, 'player'), { participantUsers: ['player'] })
+  assert.throws(() => registrationInput(individual, { teamId: 'a'.repeat(24) }, 'player'))
+  assert.throws(() => registrationInput(individual, { partnerId: 'b'.repeat(24) }, 'player'))
+})
 test('chess requires individual entry and restricts formats and rounds', () => {
   const input = { ...event, name: 'Chess Open', slug: 'chess-open', description: 'Open', visibility: 'public',
     entryType: 'individual', capacity: 8, opens: '2027-01-01T00:00:00Z', closes: '2027-01-02T00:00:00Z',
