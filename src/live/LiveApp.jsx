@@ -9,6 +9,7 @@ import { request } from '../api'
 import { LiveProfileEdit, LiveSettings } from './profile'
 import { LiveTeams, LiveTeamEditor, LiveTeamDetails } from './teams'
 import { LiveOrganizer, LiveWizard, LiveManaged, LiveRegister, LiveRegistrations } from './tournaments'
+import { LiveCompetitionIndex, LiveMatch } from './matches'
 
 function Pending() {
   return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
@@ -24,7 +25,9 @@ export default function LiveApp() {
         <Route index element={<LiveLanding user={user} />} />
         <Route path="/tournaments" element={<LiveDiscovery />} />
         <Route path="/tournaments/:slug" element={<LiveTournament token={session.token} user={user} />} />
-        <Route path="/matches/*" element={<Pending />} />
+        <Route path="/matches" element={<LiveCompetitionIndex session={session} />} />
+        <Route path="/matches/:id" element={<LiveMatch session={session} />} />
+        {["fixtures","standings","bracket","statistics","announcements"].map(path => <Route key={path} path={"/"+path} element={<LiveCompetitionIndex session={session} heading={path[0].toUpperCase()+path.slice(1)} />} />)}
       </Route>
       <Route path="/login" element={<AuthScreen key="login" live mode="login" onSignIn={signIn} sessionError={error} />} />
       <Route path="/register" element={<AuthScreen key="register" live mode="register" onSignIn={signIn} />} />

@@ -8,7 +8,7 @@ export function useResource(path, token, refresh = 0) {
   useEffect(() => {
     const controller = new AbortController()
     if (!path) return
-    const key = [path, token, version, refresh].join("|")
+    const key = [path, token].join("|")
     request(path, { token, signal: controller.signal }).then(data => {
       if (!controller.signal.aborted) setState({ data, key })
     }).catch(error => {
@@ -16,5 +16,5 @@ export function useResource(path, token, refresh = 0) {
     })
     return () => controller.abort()
   }, [path, token, version, refresh])
-  return { ...(state.key === [path, token, version, refresh].join("|") ? state : { loading: true }), reload }
+  return { ...(state.key === [path, token].join("|") ? state : { loading: true }), reload }
 }

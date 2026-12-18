@@ -5,6 +5,7 @@ import { TournamentCard } from '../discovery/TournamentCard'
 import { sports, displayDate } from '../discovery/tournaments'
 import { Resource } from './resource'
 import { useResource } from './useResource'
+import { useRealtime } from './realtime'
 
 const statusLabels = { registration_open: 'Registration open', registration_closed: 'Registration closed', upcoming: 'Upcoming', ongoing: 'Ongoing', completed: 'Completed', cancelled: 'Cancelled', draft: 'Draft', suspended: 'Suspended' }
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout' }
@@ -55,7 +56,8 @@ export function LiveTournament({ token, user }) {
       {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) >= new Date() && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</Card>
     <Competition event={event} token={token} /></>}</Resource></div>
 }
-export function Competition({ event, token, refresh = 0 }) {
+export function Competition({ event, token }) {
+  const { revision: refresh } = useRealtime(token, 'tournament', event._id)
   const base = '/tournaments/' + event._id
   const fixtures = useResource(base + '/fixtures?limit=100', token, refresh)
   const standings = useResource(base + '/standings?limit=100', token, refresh)
