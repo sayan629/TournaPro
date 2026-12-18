@@ -1,8 +1,9 @@
 import { afterEach, test, expect, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '../App'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthScreen } from './AuthScreen'
+import { GoogleCallback } from './GoogleSignIn'
 
 afterEach(cleanup)
 function open(path) {
@@ -60,3 +61,23 @@ test('recovery preview explicitly confirms that no email was sent', () => {
   expect(screen.getByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
 })
 
+
+test('Google callback submits the saved flow proof once', async () => {
+  window.history.replaceState({}, '', '/auth/google/callback?code=example-code&state=example-state')
+  sessionStorage.setItem('tournapro.googleProof', 'signed-flow-proof')
+  sessionStorage.setItem('tournapro.googleLink', 'true')
+  const completeGoogle = vi.fn().mockResolvedValue(undefined)
+  render(<MemoryRouter><GoogleCallback session={{ completeGoogle }} /></MemoryRouter>)
+  await waitFor(() => expect(completeGoogle).toHaveBeenCalledWith({
+    code: 'example-code', state: 'example-state', proof: 'signed-flow-proof',
+  }, true))
+  expect(sessionStorage.getItem('tournapro.googleProof')).toBeNull()
+})
+
+test('Google callback without a saved proof does not exchange a code', async () => {
+  window.history.replaceState({}, '', '/auth/google/callback?code=example-code&state=example-state')
+  const completeGoogle = vi.fn()
+  render(<MemoryRouter><GoogleCallback session={{ completeGoogle }} /></MemoryRouter>)
+  expect(await screen.findByText('Google sign-in expired or was cancelled. Please try again.')).toBeInTheDocument()
+  expect(completeGoogle).not.toHaveBeenCalled()
+})

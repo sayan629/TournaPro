@@ -10,7 +10,8 @@ export function GoogleSignIn({ linking = false, registrationRole }) {
     setBusy(true)
     setError('')
     try {
-      const { url } = await request('/auth/google/start' + (registrationRole ? '?role=' + encodeURIComponent(registrationRole) : ''))
+      const { url, proof } = await request('/auth/google/start' + (registrationRole ? '?role=' + encodeURIComponent(registrationRole) : ''))
+      sessionStorage.setItem('tournapro.googleProof', proof)
       sessionStorage.setItem('tournapro.googleLink', linking ? 'true' : 'false')
       window.location.assign(url)
     } catch (error) { setError(error.message); setBusy(false) }
@@ -21,7 +22,8 @@ export function GoogleSignIn({ linking = false, registrationRole }) {
 export function GoogleCallback({ session }) {
   const [error, setError] = useState(() => {
     const params = new URLSearchParams(window.location.search)
-    return params.get('error') || !params.get('code') || !params.get('state') ? 'Google sign-in was cancelled or could not be completed.' : ''
+    return params.get('error') || !params.get('code') || !params.get('state') || !sessionStorage.getItem('tournapro.googleProof')
+      ? 'Google sign-in expired or was cancelled. Please try again.' : ''
   })
   const started = useRef(false)
   const navigate = useNavigate()
@@ -30,10 +32,12 @@ export function GoogleCallback({ session }) {
     started.current = true
     const params = new URLSearchParams(window.location.search)
     const linking = sessionStorage.getItem('tournapro.googleLink') === 'true'
+    const proof = sessionStorage.getItem('tournapro.googleProof')
+    sessionStorage.removeItem('tournapro.googleProof')
     sessionStorage.removeItem('tournapro.googleLink')
     window.history.replaceState(null, '', '/auth/google/callback')
-    if (params.get('error') || !params.get('code') || !params.get('state')) return
-    session.completeGoogle({ code: params.get('code'), state: params.get('state') }, linking)
+    if (params.get('error') || !params.get('code') || !params.get('state') || !proof) return
+    session.completeGoogle({ code: params.get('code'), state: params.get('state'), proof }, linking)
       .then(() => navigate('/dashboard', { replace: true }))
       .catch(error => setError(error.message))
   }, [session, navigate])

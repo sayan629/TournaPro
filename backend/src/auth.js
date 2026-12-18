@@ -21,19 +21,16 @@ export async function createAuth({ config, store, origin, google = googleProvide
   })
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next() })
 
-  const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: origin?.startsWith('https:'), path: '/api/v1/auth/google' }
   router.get('/google/start', throttle, (req, res) => {
     if (!google) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is awaiting configuration.')
     const role = req.query.role ?? 'player'
     if (!registrationRoles.includes(role)) throw new ApiError(400, 'INVALID_ROLE', 'Choose a valid account type.')
     const flow = google.start(role)
-    res.cookie('tp_google', flow.proof, { ...cookieOptions, maxAge: 600000 })
-    respond(res, { url: flow.url })
+    respond(res, { url: flow.url, proof: flow.proof })
   })
-  router.post('/google/complete', throttle, validateBody(body('code').isString().isLength({ min: 1, max: 2048 }), body('state').isString().isLength({ min: 1, max: 128 })), async (req, res) => {
+  router.post('/google/complete', throttle, validateBody(body('code').isString().isLength({ min: 1, max: 2048 }), body('state').isString().isLength({ min: 1, max: 128 }), body('proof').isString().isLength({ min: 1, max: 4096 })), async (req, res) => {
     if (!google) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is awaiting configuration.')
-    const proof = /(?:^|;\s*)tp_google=([^;]+)/.exec(req.get('cookie') || '')?.[1]
-    res.clearCookie('tp_google', cookieOptions)
+    const proof = req.validated.proof
     const bearer = /^Bearer ([A-Za-z0-9._-]+)$/i.exec(req.get('authorization') || '')?.[1]
     const linkingUser = bearer ? (await tokens.verify(bearer)).user : undefined
     const { claims, role } = await google.verify({ ...req.validated, proof })
