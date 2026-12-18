@@ -162,3 +162,45 @@ Connect to the same HTTP server at the default /socket.io path. Set handshake au
 Server events are match:score (current saved score and outcome), match:status, fixtures:updated, standings:updated, tournament:updated, tournament:announcement, and notification:new. Update messages reference tournament, match, or announcement IDs where applicable. Clients cannot write scores or results through sockets. Use REST for authorized changes. Notification records persist for organizers and relevant registered applicants or partner accounts. Socket delivery is single-process and best effort. No new service credentials, Cloudinary, email provider, external feeds, or hosted real-time service are required.
 
 The previous running process was left in place. A read-only Atlas ping returned ok: 1, but isolated tests did not write transactions or create Phase 8 indexes on that Atlas database. A controlled restart is needed to load these new routes and initialize their indexes. Integration tests use isolated HTTP and Socket.IO servers and mocked stores. No frontend integration or schema changes to frontend mocks were made.
+
+## Phase 9: administration, moderation and hardening
+
+All /api/v1/admin routes require the current database-backed admin role. Public reports are submitted by signed-in accounts and are scoped to the reporter for reads. The AuditLog records administrative changes, report transitions, media replacement, and successful login/logout events. Administrative mutations and their audit records commit in one transaction. Login/logout audit records are best effort so an audit outage cannot undo a revoked session. No endpoint edits or deletes audit entries.
+
+| Method and route (under /api/v1) | Access and behavior |
+| --- | --- |
+| GET /admin/overview | Platform totals for users, active users, active teams, tournaments, entries, matches and open reports. |
+| GET /admin/users | Paginated with q (name/email), role and status filters. |
+| GET /admin/users/:userId | Account detail without password/session/reset fields. |
+| PATCH /admin/users/:userId | role and/or status plus reason. Revokes existing sessions after a change. Self-changes and removal of the final active admin are blocked. |
+| GET /admin/tournaments | Paginated; q, sport, status filters. |
+| PATCH /admin/tournaments/:tournamentId/moderation | action (approve, reject, suspend, cancel) and reason. Final history is protected. A suspended tournament can be restored through moderation. |
+| GET /admin/teams | Paginated; q, sport, active filters. |
+| PATCH /admin/teams/:teamId/moderation | action (suspend or restore) and reason. Suspension preserves entries; new operations requiring an active team are blocked. |
+| POST /reports | Signed-in reporter. targetType (user/team/tournament), targetId, category and description. One open report per reporter and target. |
+| GET /reports/me, GET /reports/:reportId | Reporter sees own status and report content only. No private notes. |
+| GET /admin/reports | Paginated by status, category and targetType. Includes the private decision note. |
+| PATCH /admin/reports/:reportId | status and note. Pending can move to under_review, resolved or dismissed. Under-review can move to resolved or dismissed. Decisions and notes are audited. |
+| GET /admin/audit | Paginated by actor, targetId, targetType and action. Read only. |
+
+Report categories are harassment, spam, inappropriate_content, fraud, rules_violation, and other. Report queues and audit records use compound indexes. A serialized administrator write lock protects privilege changes against competing transactions. User role/status is read from the database, rather than accepted from a request. To assign the first active administrator, register the intended account and run npm run admin:bootstrap -- registered-email --confirm-bootstrap from backend as a trusted operator. The command refuses when any active admin already exists and writes an audit record. It is not a public endpoint.
+
+### Cloudinary configuration and local migration
+
+Create a Cloudinary Image and Video API account at https://cloudinary.com/users/register_free. The API Keys page in Console > Settings contains Cloud Name, API Key and API Secret. Cloudinary's free plan currently includes 25 monthly credits for storage, delivery and transformations. Paid plans are optional. Keep the secret in backend/.env or a deployment secret manager.
+
+Set MEDIA_PROVIDER=cloudinary in backend/.env and set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. Production defaults to cloudinary, development defaults to disabled unless a provider is selected. For legacy local development, use MEDIA_PROVIDER=local with loopback MongoDB and a loopback HTTP listener. LOCAL_MEDIA=true remains supported if MEDIA_PROVIDER is absent. The existing local files and keys remain readable when present on the backend. No migration or automatic deletion of existing local files is performed.
+
+PUT/GET /teams/:teamId/logo and /tournaments/:tournamentId/banner and PUT/GET /users/:userId/avatar accept/return images. Upload requires image/png, at most 1 MiB and 2048 pixels per side. PNG signature, dimensions, chunk boundaries and checksums are validated. Team management permission and tournament ownership/admin permission are enforced. Avatar replacement requires the account owner. The upload uses Express and the server-side Cloudinary SDK, never a browser credential. MongoDB stores provider, publicId, secureUrl and deliveryType. Public assets use secure CDN URLs; protected tournament banners are delivered through the authorized backend route with signed provider retrieval. Replacement uses unique asset identifiers plus an atomic database reference update. A failed transaction cleans the new asset unless the commit outcome is unknown. After a successful commit the old asset is removed best-effort. A cleanup failure may leave an orphan asset for later operational review.
+
+### Hardening and live verification
+
+Request processing rejects unapproved browser origins, applies Helmet and a general per-process 300 requests/minute limit in addition to authentication, mutation and upload limits. Uploads reject compressed request encoding. Model validation failures return sanitized 400 responses. Media replacement and administrative decisions are audited. The existing JWT expiry, database session revocation, password reset hashing, exact input fields, and Socket.IO session/room revalidation are retained. Rate limits are process-local and require a shared store if scaled horizontally. Completed match score corrections and a moderation appeal workflow are outside the existing API contract.
+
+A live verification runner is available in backend/scripts/verify-phase9.mjs. Run it from the repository root only with TOURNAPRO_LIVE_VERIFY set to isolated or isolated-collections and Node's --env-file=backend/.env option. The first mode uses a new database; the second uses uniquely prefixed collections in the configured database when a new database is not permitted. Both modes create only fictional test records, run an isolated loopback HTTP process, and clean up their own temporary Cloudinary assets. The test collections remain isolated for review; the script never deletes ordinary business records. Do not run this check against any account or database without prior authorization.
+
+Phase 9 live verification used uniquely prefixed test collections after the attempt to initialize a separate test database was rejected. It verified actual authenticated avatar upload and replacement, storage of secure URL and public ID, retrieval and old-asset deletion; concurrent registration capacity, approvals, fixture generation, recorded results and standings; and report resolution with audit persistence. Existing tournament and user records were not touched.
+
+The final isolated rerun also verified administrator role changes and old session revocation; team suspension/restoration; tournament suspension/restoration; successful team-logo and private-banner uploads, stored public identifiers, image retrieval, and denial of anonymous access to private banners. Temporary uploaded assets were removed. The live verifier returned success for both Cloudinary and Atlas transaction checks.
+
+The current local backend was restarted after selecting MEDIA_PROVIDER=cloudinary. Port 4000 returned healthy/connected, public team and tournament lists returned 200, and anonymous admin access returned 401. Final verification passed 43 backend tests, 32 frontend tests, lint, backend syntax checks, the live verification script syntax check, and the frontend production build.

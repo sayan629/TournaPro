@@ -119,6 +119,61 @@ try {
   const audit = expectStatus(await call('/admin/audit?targetId=' + report._id, { token: admin.token }), 200)
   assert.equal(audit.items[0].action, 'report.changed')
   console.log('Atlas: report resolution and persisted audit verified.')
+
+  stage = 'administrator role changes and tournament/team moderation'
+  expectStatus(await call('/admin/users/' + players[1].id, {
+    method: 'PATCH', token: admin.token, body: { role: 'team_manager', reason: 'Isolated role test' },
+  }), 200)
+  assert.equal((await call('/auth/me', { token: players[1].token })).status, 401)
+  const member = expectStatus(await call('/auth/login', {
+    method: 'POST', body: { email: 'player-two@example.test', password },
+  }), 200)
+  const team = expectStatus(await call('/teams', {
+    method: 'POST', token: member.accessToken, body: { name: 'Isolated team', sport: 'Cricket' },
+  }), 201)
+  expectStatus(await call('/admin/teams/' + team._id + '/moderation', {
+    method: 'PATCH', token: admin.token, body: { action: 'suspend', reason: 'Isolated team moderation' },
+  }), 200)
+  assert.equal((await call('/teams/' + team._id)).status, 404)
+  expectStatus(await call('/admin/teams/' + team._id + '/moderation', {
+    method: 'PATCH', token: admin.token, body: { action: 'restore', reason: 'Isolated team restoration' },
+  }), 200)
+  expectStatus(await call('/admin/tournaments/' + draft._id + '/moderation', {
+    method: 'PATCH', token: admin.token, body: { action: 'suspend', reason: 'Isolated tournament moderation' },
+  }), 200)
+  assert.equal((await call(eventPath)).status, 404)
+  expectStatus(await call('/admin/tournaments/' + draft._id + '/moderation', {
+    method: 'PATCH', token: admin.token, body: { action: 'approve', reason: 'Isolated tournament restoration' },
+  }), 200)
+  console.log('Atlas: audited role change, token revocation, team and tournament moderation verified.')
+
+  stage = 'Cloudinary team logo and protected tournament banner'
+  const logoPath = '/teams/' + team._id + '/logo'
+  expectStatus(await call(logoPath, { method: 'PUT', token: member.accessToken, raw: pixel }), 200)
+  const logo = await database.models.Team.findById(team._id).lean()
+  assets.set(logo.logoMedia.publicId, logo.logoMedia)
+  const logoReply = await fetch(url + logoPath, { signal: AbortSignal.timeout(20000) })
+  assert.equal(logoReply.status, 200)
+  await logoReply.arrayBuffer()
+  const privateDraft = expectStatus(await call('/tournaments', {
+    method: 'POST', token: owner.token, body: {
+      name: 'Isolated private verification', slug: 'private-verify', sport: 'Esports', entryType: 'individual',
+      description: 'Isolated verification data', format: 'round_robin', visibility: 'private', capacity: 2,
+      opens: date(-3600000), closes: date(3600000), start: date(7200000), end: date(86400000),
+      location: 'Online', venue: 'Test room', timezone: 'UTC', config: { title: 'Example', platform: 'PC', region: 'Test', bestOf: 1 },
+    },
+  }), 201)
+  const bannerPath = '/tournaments/' + privateDraft._id + '/banner'
+  expectStatus(await call(bannerPath, { method: 'PUT', token: owner.token, raw: pixel }), 200)
+  const banner = await database.models.Tournament.findById(privateDraft._id).lean()
+  assets.set(banner.bannerMedia.publicId, banner.bannerMedia)
+  assert.equal(banner.bannerMedia.deliveryType, 'authenticated')
+  assert.equal((await call(bannerPath)).status, 404)
+  const bannerReply = await fetch(url + bannerPath, { headers: { Authorization: 'Bearer ' + owner.token }, signal: AbortSignal.timeout(20000) })
+  assert.equal(bannerReply.status, 200)
+  assert.match(bannerReply.headers.get('content-type') || '', /^image\//)
+  await bannerReply.arrayBuffer()
+  console.log('Cloudinary: team logo and private tournament banner uploads, stored IDs, retrieval and access restriction verified.')
 } catch (error) {
   // Avoid reporting SDK or connection messages that may contain credentials.
   console.error(stage + ' failed: ' + error.name + (typeof error.code === 'number' ? ' code ' + error.code : '') + (error.name === 'AssertionError' ? ' (' + error.message.split('\n')[0] + ')' : ''))

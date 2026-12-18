@@ -109,3 +109,7 @@ Teams, tournament lifecycle, all six sports, and capacity-aware registration API
 ## Phase 8 completion
 
 The backend now generates approved-entry fixtures, validates and records six sports, advances knockout winners, builds group and league standings, and delivers authenticated Socket.IO updates and in-app announcements and notices. See backend/README.md for REST and Socket.IO contracts and scoring rules. The current Atlas connection was verified with a read-only ping. Phase 8 writes and transaction behavior were tested using isolated mocks. Phase 9 awaits explicit approval.
+
+## Phase 9 completion
+
+The backend now has administrator management, report and moderation APIs, persistent audit logs, an optional first-admin bootstrap CLI, and stronger request and image validation. Cloudinary extends the existing media provider for logos, banners and avatars; existing local PNG records remain supported. The provider and API contracts, credential setup, and isolated Atlas/Cloudinary verification are documented in backend/README.md. Full frontend integration remains Phase 10, subject to explicit approval.
