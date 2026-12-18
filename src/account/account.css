@@ -35,6 +35,11 @@
 .account-theme .button:disabled { opacity: .55; cursor: wait; }
 .account-theme .badge { background: #355102; color: var(--color-focus); }
 .auth-screen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6); }
+.account-theme.auth-screen--with-background {
+  background: linear-gradient(90deg, rgb(10 14 22 / 12%), rgb(10 14 22 / 45%)), url('/auth-background.png') center / cover no-repeat;
+  justify-items: end;
+  padding-inline: clamp(24px, 7vw, 120px);
+}
 .auth-main { width: min(100%, 448px); padding: 0; margin: 0; }
 .account-theme .auth-card { display: grid; gap: var(--space-6); padding: var(--space-8); border-radius: 16px; animation: account-enter 240ms ease-out; }
 .auth-heading { display: grid; justify-items: center; text-align: center; gap: var(--space-2); }
@@ -107,6 +112,11 @@
   .account-content > header { position: sticky; top: 0; z-index: 5; }
 }
 @media (max-width: 700px) {
+  .account-theme.auth-screen--with-background {
+    background-image: linear-gradient(rgb(10 14 22 / 55%), rgb(10 14 22 / 55%)), url('/auth-background.png');
+    justify-items: center;
+    padding-inline: 16px;
+  }
   .account-workspace { display: block; }
   .account-mobile { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--tp-border); }
   .account-mobile .button { width: auto; }

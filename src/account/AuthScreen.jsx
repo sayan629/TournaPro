@@ -99,7 +99,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
   }
 
   return (
-    <div className="account-theme auth-screen">
+    <div className={'account-theme auth-screen' + (login || registration ? ' auth-screen--with-background' : '')}>
       <a className="skip" href="#main">Skip to content</a>
       <main id="main" tabIndex={-1} className="auth-main">
         <Card className="auth-card">
