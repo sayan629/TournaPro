@@ -31,7 +31,9 @@ export function LiveProfileEdit({ session }) {
       const result = await request('/auth/me', { method: 'PATCH', token, body: { fullName: fields.get('name'), location: fields.get('location'), bio: fields.get('bio') } })
       setUser(accountView(result.user))
       if (file) {
-        const image = await uploadImage('/users/' + user.id + '/avatar', file, token, setProgress)
+        let image
+        try { image = await uploadImage('/users/' + user.id + '/avatar', file, token, setProgress) }
+        catch (error) { throw new Error('Profile fields saved. Image upload failed: ' + error.message) }
         setUser(current => ({ ...current, avatar: image.url, avatarUrl: image.url }))
         setFile(null)
       }

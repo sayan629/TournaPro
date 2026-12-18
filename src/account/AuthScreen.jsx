@@ -35,7 +35,8 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
     if (registration && !value('name')) problems.name = 'Enter your full name.'
     if (!reset && (!value('email') || form.elements.email.validity.typeMismatch)) problems.email = 'Enter a valid email address.'
     const minimum = live ? (login ? 1 : 12) : 8
-    if (mode !== 'forgot' && password.length < minimum) problems.password = 'Use at least ' + minimum + ' characters.'
+    if (mode !== 'forgot' && (live ? Array.from(password).length : password.length) < minimum) problems.password = 'Use at least ' + minimum + ' characters.'
+    if (live && mode !== 'forgot' && (new TextEncoder().encode(password).length > 72 || password.includes('\0'))) problems.password = 'Use no more than 72 UTF-8 bytes and no null characters.'
     if (live && reset && !value('token')) problems.token = 'Enter your reset token.'
     if ((registration || reset) && password !== fields.get('confirm')) problems.confirm = 'Passwords must match.'
     setErrors(problems)

@@ -3,7 +3,7 @@ import { randomUUID, randomBytes } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import mongoose from 'mongoose'
 import { chromium } from '@playwright/test'
-import { createServer } from 'vite'
+import { preview } from 'vite'
 import { readConfig, readAuthConfig } from '../src/config.js'
 import { startServer } from '../src/startup.js'
 import { createCloudinaryMedia } from '../src/competition/cloudinary-media.js'
@@ -25,10 +25,7 @@ try {
     return database
   },log:()=>{} })
   const backend='http://127.0.0.1:'+server.server.address().port
-  process.env.VITE_API_BASE_URL='/api/v1'
-  process.env.VITE_DEMO_MODE='false'
-  vite=await createServer({server:{host:'127.0.0.1',port:5188,strictPort:true,proxy:{'/api':backend,'/socket.io':{target:backend,ws:true}}}})
-  await vite.listen()
+  vite=await preview({preview:{host:'127.0.0.1',port:5188,strictPort:true,proxy:{'/api':backend,'/socket.io':{target:backend,ws:true}}}})
   browser=await chromium.launch({channel:'msedge',headless:true})
   const player=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'})
   const manager=await browser.newPage({viewport:{width:1440,height:1000}})
@@ -215,6 +212,19 @@ try {
     console.log(sport+' score entry, persisted result and public scoreboard passed.')
   }
 
+  stage='public profiles and fixture filters'
+  const publicProfile=await api('/users/'+playerId+'/profile')
+  assert.deepEqual(Object.keys(publicProfile).sort(),['avatarUrl','fullName','id'])
+  await spectator.goto(url+'/players/'+playerId)
+  await spectator.getByRole('heading',{name:'Browser Player Updated'}).waitFor()
+  await spectator.goto(url+'/team/'+team._id)
+  await spectator.getByRole('heading',{name:'Browser Cricket Club'}).waitFor()
+  await spectator.goto(url+'/fixtures?tournament=browser-football')
+  await spectator.getByRole('heading',{name:'Fixtures & results'}).waitFor()
+  await spectator.getByLabel('Status',{exact:true}).selectOption('completed')
+  await spectator.getByRole('cell',{name:'completed',exact:true}).waitFor()
+  console.log('Privacy-aware public profiles and fixture status filtering passed.')
+
   stage='administration and responsive review'
   await login(admin,adminAccount.email)
   await admin.goto(url+'/admin')
@@ -250,6 +260,7 @@ try {
       await page.screenshot({path:'review/phase-10/'+label+'-'+width+'.png',fullPage:true})
     }
   }
+  assert.equal(await player.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true)
   console.log('Responsive checks: thirteen screens at 1440, 768, 390. Reduced-motion player context used.')
   stage='error and retry'
   await spectator.route('**/api/v1/tournaments?*', route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Test service unavailable'}})}))
@@ -257,7 +268,8 @@ try {
   await spectator.getByText('Test service unavailable',{exact:true}).waitFor()
   await spectator.unroute('**/api/v1/tournaments?*')
   await spectator.getByRole('button',{name:'Retry'}).click()
-  await spectator.getByRole('link',{name:'Browser Registration Cup',exact:true}).waitFor().catch(async()=>{await spectator.getByRole('status').first().waitFor()})
+  await spectator.getByText(/^\d+ tournaments$/).waitFor()
+  console.log('Temporary API failure and retry passed.')
   await player.setViewportSize({width:1440,height:1000})
   await player.goto(url+'/profile')
   await player.getByRole('button',{name:'Sign out'}).click()

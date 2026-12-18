@@ -7,6 +7,7 @@ import { useResource } from './useResource'
 import { useRealtime } from './realtime'
 
 const sections=['overview','users','teams','tournaments','reports','audit']
+const metricLabels={users:'Total users',activeUsers:'Active users',teams:'Active teams',tournaments:'Tournaments',registrations:'Registrations',matches:'Matches',openReports:'Open reports'}
 export function LiveAdminLayout(){return <div className="account-page admin-workspace"><nav className="admin-nav" aria-label="Administration sections">{sections.map(section=><NavLink key={section} to={section==='overview'?'/admin':'/admin/'+section} end>{section[0].toUpperCase()+section.slice(1)}</NavLink>)}</nav><Outlet/></div>}
 export function LiveAdmin({session,section='overview'}){
   const [search,setSearch]=useState(''),[page,setPage]=useState(1),[selection,setSelection]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
@@ -19,7 +20,7 @@ export function LiveAdmin({session,section='overview'}){
     try{await request('/admin/'+section+'/'+selection._id+(['teams','tournaments'].includes(section)?'/moderation':''),{method:'PATCH',token:session.token,body});setSelection(null);setNotice('Moderation saved.');result.reload()}
     catch(error){setError(error.message)}finally{setBusy(false)}
   }
-  if(section==='overview')return <div className="account-page"><h1>Platform administration</h1><Resource result={result}>{data=><div className="admin-metrics">{Object.entries(data).map(([key,value])=><Card key={key}><p>{key.replace(/([A-Z])/g,' $1')}</p><strong>{value}</strong></Card>)}</div>}</Resource><Card><h2>Audit history</h2><Link to="/admin/audit">Review platform activity</Link></Card></div>
+  if(section==='overview')return <div className="account-page"><h1>Platform administration</h1><Resource result={result}>{data=><div className="admin-metrics">{Object.entries(data).map(([key,value])=><Card key={key}><p>{metricLabels[key] || key}</p><strong>{value}</strong></Card>)}</div>}</Resource><Card><h2>Audit history</h2><Link to="/admin/audit">Review platform activity</Link></Card></div>
   return <div className="account-page"><h1>{section==='audit'?'Audit log':section[0].toUpperCase()+section.slice(1)+' management'}</h1>
     {searchable&&<Card><Input id="admin-search" label="Search" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}/></Card>}
     {error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}

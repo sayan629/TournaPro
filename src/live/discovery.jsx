@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, EmptyState, Input, Table } from '../components'
+import { Button, Card, EmptyState, Feedback, Input, Table } from '../components'
 import { Landing } from '../discovery/Landing'
 import { TournamentCard } from '../discovery/TournamentCard'
 import { sports, displayDate } from '../discovery/tournaments'
@@ -34,10 +35,10 @@ export function LiveDiscovery() {
   return <div className="public-wrap public-section discovery-page"><h1>Explore tournaments</h1><p>Browse published tournaments by sport, date and location.</p>
     <Card className="discovery-filters">
       <Input id="query" label="Search tournaments" value={params.get('q') || ''} onChange={e => change('q', e.target.value)} />
-      <label className="field">Status<select value={params.get('status') || ''} onChange={e => change('status', e.target.value)}><option value="">All statuses</option>{Object.entries(statusLabels).filter(([key]) => !['draft','suspended'].includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label className="field">Status<select aria-label="Status" value={params.get('status') || ''} onChange={e => change('status', e.target.value)}><option value="">All statuses</option>{Object.entries(statusLabels).filter(([key]) => !['draft','suspended'].includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <Input id="location" label="Location" value={params.get('location') || ''} onChange={e => change('location', e.target.value)} />
       <Input id="date" label="On or after" type="date" value={params.get('date') || ''} onChange={e => change('date', e.target.value)} />
-      <label className="field">Sort by<select value={params.get('sort') || 'start'} onChange={e => change('sort', e.target.value)}><option value="start">Start date</option><option value="updated">Recently updated</option></select></label>
+      <label className="field">Sort by<select aria-label="Sort by" value={params.get('sort') || 'start'} onChange={e => change('sort', e.target.value)}><option value="start">Start date</option><option value="updated">Recently updated</option></select></label>
     </Card>
     <div className="sport-filters">{['', ...sports.map(([sport]) => sport)].map(sport => <Button key={sport} secondary={(params.get('sport') || '') !== sport} onClick={() => change('sport', sport)}>{sport || 'All sports'}</Button>)}</div>
     <Resource result={result}>{data => <><p role="status">{data.total} tournaments</p>{data.items.length ? <div className="tournament-grid">{data.items.map(event => <TournamentCard key={event._id} event={eventView(event)} />)}</div> : <EmptyState title="No tournaments match">Change your filters to search again.</EmptyState>}
@@ -51,25 +52,140 @@ export function MatchTable({ data }) {
 export function LiveTournament({ token, user }) {
   const { slug } = useParams()
   const result = useResource('/tournaments/' + encodeURIComponent(slug), token)
+  const [share, setShare] = useState('')
   return <div className="public-wrap public-section"><Resource result={result}>{event => <><div className="page-heading"><div><h1>{event.name}</h1><p>{event.sport} · {formats[event.format]} · {statusLabels[event.status]}</p></div><Link className="button secondary" to="/tournaments">All tournaments</Link></div>
     <Card>{eventView(event).image && event.visibility === 'public' && <img className="detail-banner" src={eventView(event).image} alt="" />}<p>{event.description}</p><p>{event.venue} · {event.location}</p><p>{displayDate(event.start)} – {displayDate(event.end)}</p><p>Registration closes {displayDate(event.closes)}</p><p>{event.rules}</p>
-      {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) >= new Date() && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</Card>
+      <div className="account-actions"><Button secondary onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShare('Tournament link copied.') } catch { setShare('Copy the link from your address bar.') } }}>Share tournament</Button>
+      {event.status === 'registration_open' && new Date(event.opens) <= new Date() && new Date(event.closes) >= new Date() && <Link className="button" to={user ? '/tournaments/' + slug + '/register' : '/login'} state={{ registrationSlug: slug }}>Register {event.entryType}</Link>}</div>{share && <Feedback>{share}</Feedback>}</Card>
     <Competition event={event} token={token} /></>}</Resource></div>
 }
-export function Competition({ event, token }) {
-  const { revision: refresh } = useRealtime(token, 'tournament', event._id)
-  const base = '/tournaments/' + event._id
-  const fixtures = useResource(base + '/fixtures?limit=100', token, refresh)
-  const standings = useResource(base + '/standings?limit=100', token, refresh)
-  const bracket = useResource(base + '/bracket?limit=100', token, refresh)
-  const announcements = useResource(base + '/announcements?limit=100', token, refresh)
-  const participants = useResource(base + '/participant-labels?limit=100', token, refresh)
-  return <div className="account-page">
-    <Card><h2>Participants</h2><Resource result={participants}>{data => data.items.length ? <ul className="detail-participants">{data.items.map(item => <li key={item.id}>{item.label}</li>)}</ul> : <p>No approved participants.</p>}</Resource></Card>
-    <Card><h2>Fixtures & results</h2><Resource result={fixtures}>{data => <MatchTable data={data} />}</Resource></Card>
-    <Card><h2>Standings</h2><Resource result={standings}>{data => data.items.length ? <><p>{data.tieBreak}</p><Table columns={['Group','Rank','Participant','Played','Won','Lost','Drawn','Points','For','Against','Difference','Qualification']} rows={data.items.map(row => [row.group || 'League', row.rank, entryLabel(data.entries, row.participant), row.played, row.won, row.lost, row.drawn, row.points, row.metrics.for + ' ' + row.metrics.unit, row.metrics.against + ' ' + row.metrics.unit, row.metrics.difference ?? 'Unavailable', row.qualification])} /></> : <EmptyState title="No standings yet">Confirmed results will populate this table.</EmptyState>}</Resource></Card>
-    <Card><h2>Knockout bracket</h2><Resource result={bracket}>{data => <><div className="bracket-scroll"><div className="live-bracket">{[...new Set(data.items.map(item=>item.round))].map(round=><div className="bracket-round" key={round}><h3>Round {round}</h3>{data.items.filter(item=>item.round===round).map(item=><Card key={item._id}><Link to={"/matches/"+item._id}>{item.sides.map(id=>entryLabel(data.entries,id)).join(" vs ")}</Link><p>{item.status}</p>{item.winner && <p>Winner: {entryLabel(data.entries,item.winner)}</p>}</Card>)}</div>)}</div></div>{!data.items.length&&<p>No knockout fixtures.</p>}{data.champion && <p>Champion: {entryLabel(data.entries, data.champion)}</p>}</>}</Resource></Card>
-    <Card><h2>Tournament statistics</h2><Resource result={fixtures}>{data=><p>{data.total} fixtures · {data.items.filter(item=>item.status==="completed").length} completed among displayed fixtures. Player-level statistics are unavailable from recorded match scores.</p>}</Resource></Card>
-    <Card><h2>Announcements</h2><Resource result={announcements}>{data => data.items.length ? data.items.map(item => <section key={item._id}><h3>{item.title}</h3><p>{item.body}</p></section>) : <p>No announcements published.</p>}</Resource></Card>
+
+function Pagination({ data, change }) {
+  return <div className="catalog-pages">
+    <Button secondary disabled={data.page <= 1} onClick={() => change(data.page - 1)}>Previous</Button>
+    <span>Page {data.page}</span>
+    <Button secondary disabled={data.page * data.limit >= data.total} onClick={() => change(data.page + 1)}>Next</Button>
   </div>
+}
+
+function FixtureList({ base, token, refresh }) {
+  const [filters, setFilters] = useState({})
+  const [page, setPage] = useState(1)
+  const query = new URLSearchParams({ limit: '20', page: String(page) })
+  for (const key of ['stage', 'group', 'round', 'status']) if (filters[key]) query.set(key, filters[key])
+  if (filters.date) query.set('date', filters.date + 'T00:00:00.000Z')
+  const result = useResource(base + '/fixtures?' + query, token, refresh)
+  function change(key, value) {
+    setFilters(current => ({ ...current, [key]: value }))
+    setPage(1)
+  }
+  return <Card><h2>Fixtures & results</h2>
+    <div className="management-fields">
+      <label className="field">Stage<select aria-label="Stage" value={filters.stage || ''} onChange={e => change('stage', e.target.value)}><option value="">All stages</option>{['league','group','knockout'].map(stage => <option key={stage}>{stage}</option>)}</select></label>
+      <label className="field">Status<select aria-label="Status" value={filters.status || ''} onChange={e => change('status', e.target.value)}><option value="">All statuses</option>{['scheduled','live','paused','completed','cancelled','bye'].map(status => <option key={status}>{status}</option>)}</select></label>
+      <Input id="fixture-group" label="Group" maxLength={8} value={filters.group || ''} onChange={e => change('group', e.target.value)} />
+      <Input id="fixture-round" label="Round" type="number" min={1} max={256} value={filters.round || ''} onChange={e => change('round', e.target.value)} />
+      <Input id="fixture-date" label="Date (UTC)" type="date" value={filters.date || ''} onChange={e => change('date', e.target.value)} />
+    </div>
+    <Resource result={result}>{data => <><MatchTable data={data} /><Pagination data={data} change={setPage} /></>}</Resource>
+  </Card>
+}
+
+function Participants({base, token, refresh}) {
+  const [page, setPage] = useState(1)
+  const result = useResource(base + '/participant-labels?limit=40&page=' + page, token, refresh)
+  return <Card><h2>Participants</h2><Resource result={result}>{data => <>
+    {data.items.length ? <ul className="detail-participants">{data.items.map(item => <li key={item.id}>
+      {item.teamId ? <Link to={'/team/' + item.teamId}>{item.label}</Link> : item.players?.length ? item.players.map((player,index) =>
+        <span key={player.id}>{index > 0 && ' / '}<Link to={'/players/' + player.id}>{player.label}</Link></span>) : item.label}
+    </li>)}</ul> : <p>No approved participants.</p>}
+    <Pagination data={data} change={setPage} />
+  </>}</Resource></Card>
+}
+
+function StandingsPanel({base, token, refresh, event}) {
+  const result = useResource(base + '/standings?limit=100', token, refresh)
+  return <Card><h2>{event.entryType === 'team' ? 'Team standings' : 'Participant standings'}</h2>
+    <Resource result={result}>{data => data.items.length ? <>
+      <p>{data.tieBreak}</p>
+      <Table columns={['Group','Rank','Participant','Played','Won','Lost','Drawn','Points','For','Against','Difference','Qualification']}
+        rows={data.items.map(row => [row.group || 'League', row.rank, entryLabel(data.entries,row.participant),
+          row.played,row.won,row.lost,row.drawn,row.points,row.metrics.for+' '+row.metrics.unit,
+          row.metrics.against+' '+row.metrics.unit,row.metrics.difference ?? 'Unavailable',row.qualification])} />
+    </> : <EmptyState title="No standings yet">Confirmed results will populate this table.</EmptyState>}</Resource>
+  </Card>
+}
+
+function BracketPanel({base, token, refresh}) {
+  const result = useResource(base + '/bracket?limit=100', token, refresh)
+  return <Card><h2>Knockout bracket</h2><Resource result={result}>{data => <>
+    {data.items.length ? <div className="bracket-scroll"><div className="live-bracket">
+      {[...new Set(data.items.map(item=>item.round))].map(round => <div className="bracket-round" key={round}>
+        <h3>{round === Math.max(...data.items.map(item=>item.round)) ? 'Final' : round === Math.max(...data.items.map(item=>item.round))-1 ? 'Semi-final' : 'Round '+round}</h3>
+        {data.items.filter(item=>item.round===round).map(item => <Card key={item._id}>
+          <Link to={'/matches/'+item._id}>{item.sides.map(id=>entryLabel(data.entries,id)).join(' vs ')}</Link>
+          <p>{item.status}</p>{item.winner && <p>Winner: {entryLabel(data.entries,item.winner)}</p>}
+        </Card>)}
+      </div>)}
+    </div></div> : <p>No knockout fixtures.</p>}
+    {data.champion && <p>Champion: {entryLabel(data.entries,data.champion)}</p>}
+  </>}</Resource></Card>
+}
+
+function StatisticsPanel({base, token, refresh, event}) {
+  const fixtures = useResource(base + '/fixtures?limit=1', token, refresh)
+  const completed = useResource(base + '/fixtures?limit=1&status=completed', token, refresh)
+  return <Card><h2>Tournament statistics</h2>
+    <div className="management-grid management-metrics">
+      <Card><p>Total fixtures</p><Resource result={fixtures}>{data => <strong>{data.total}</strong>}</Resource></Card>
+      <Card><p>Completed matches</p><Resource result={completed}>{data => <strong>{data.total}</strong>}</Resource></Card>
+    </div>
+    {event.entryType === 'team' && <p>Individual player statistics are unavailable from the current team scorecards.</p>}
+  </Card>
+}
+
+function AnnouncementsPanel({base, token, refresh}) {
+  const [page, setPage] = useState(1)
+  const result = useResource(base + '/announcements?limit=20&page=' + page, token, refresh)
+  return <Card><h2>Announcements</h2><Resource result={result}>{data => <>
+    {data.items.length ? data.items.map(item => <section className="management-divider" key={item._id}>
+      <h3>{item.title}</h3><p>{item.body}</p><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+    </section>) : <p>No announcements published.</p>}
+    <Pagination data={data} change={setPage} />
+  </>}</Resource></Card>
+}
+
+export function Competition({ event, token, section='all' }) {
+  const { revision: refresh, connected } = useRealtime(token, 'tournament', event._id)
+  const base = '/tournaments/' + event._id
+  const props = {base, token, refresh, event}
+  return <div className="account-page">
+    <p role="status">{connected ? 'Live updates connected' : 'Automatic refresh every 30 seconds'}</p>
+    {section === 'all' && <Participants {...props} />}
+    {['all','fixtures'].includes(section) && <FixtureList {...props} />}
+    {['all','standings','statistics'].includes(section) && <StandingsPanel {...props} />}
+    {['all','bracket'].includes(section) && <BracketPanel {...props} />}
+    {['all','statistics'].includes(section) && <StatisticsPanel {...props} />}
+    {['all','announcements'].includes(section) && <AnnouncementsPanel {...props} />}
+  </div>
+}
+
+export function PublicTeam({ user }) {
+  const { id } = useParams()
+  const result = useResource('/teams/' + id)
+  return <div className="public-wrap public-section"><Resource result={result}>{team => <Card>
+    {(team.logoKey || team.logoMedia) && <img className="team-mark" src={'/api/v1/teams/'+team._id+'/logo'} alt="" />}
+    <h1>{team.name}</h1><p>{team.sport} · {team.location}</p><p>{team.description}</p>
+    <div className="account-actions">{user && <Link className="button" to={'/teams/'+id}>View membership</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
+  </Card>}</Resource></div>
+}
+
+export function PublicPlayer({ user }) {
+  const { id } = useParams()
+  const result = useResource('/users/'+id+'/profile')
+  return <div className="public-wrap public-section"><Resource result={result}>{player => <Card>
+    {player.avatarUrl && <img className="avatar" src={player.avatarUrl} alt="" />}
+    <h1>{player.fullName}</h1><p>Tournament participant</p>
+    <div className="account-actions">{user?.id===id && <Link className="button" to="/profile">My profile</Link>}<Link to="/tournaments">Browse tournaments</Link></div>
+  </Card>}</Resource></div>
 }

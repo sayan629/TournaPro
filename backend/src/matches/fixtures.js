@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { respond } from '../http.js'
-import { choice, conflict, forbidden, id, list, missing, object, optionalAuth, paging, same, text, uid } from '../competition/validation.js'
+import { choice, conflict, forbidden, id, list, missing, number, object, optionalAuth, paging, same, text, uid } from '../competition/validation.js'
 import { canManageTournament, isPublicTournament } from '../competition/tournaments.js'
 import { isoTime } from '../competition/tournament-rules.js'
 import { generatePlan } from './fixture-plan.js'
@@ -18,6 +18,8 @@ export async function entryLabels(models, tournament, entries) {
     .populate('team', 'name').populate('participantUsers', 'fullName').lean()
   return rows.map(row => ({
     id: row._id,
+    ...(row.team && { teamId: row.team._id }),
+    ...(row.participantUsers?.length && { players: row.participantUsers.map(user => ({ id: user._id, label: user.fullName })) }),
     label: row.team?.name || row.participantUsers.map(user => user.fullName).join(' / '),
   }))
 }
@@ -67,11 +69,19 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
   router.get('/tournaments/:tournamentId/fixtures', optionalAuth(authenticate), async (req, res) => {
     const tournament = id(req.params.tournamentId)
     await visibleEvent(models, tournament, req.auth?.user)
-    const params = paging(req.query, ['stage', 'group', 'status'])
+    const params = paging(req.query, ['stage', 'group', 'status', 'round', 'date'])
     const filter = { tournament }
     if (req.query.stage !== undefined) filter.stage = choice(req.query.stage, ['league', 'group', 'knockout'], 'stage')
     if (req.query.group !== undefined) filter.group = text(req.query.group, 'group', 8)
     if (req.query.status !== undefined) filter.status = choice(req.query.status, ['scheduled', 'live', 'paused', 'completed', 'cancelled', 'bye'], 'status')
+    if (req.query.round !== undefined) {
+      const value = typeof req.query.round === 'string' && /^\d+$/.test(req.query.round) ? Number(req.query.round) : NaN
+      filter.round = number(value, 1, 256, 'round')
+    }
+    if (req.query.date !== undefined) {
+      const date = isoTime(req.query.date, 'fixture date')
+      filter.scheduledAt = { $gte: date, $lt: new Date(date.valueOf() + 86400000) }
+    }
     const result = await list(Match, filter, params, { stage: 1, round: 1, ordinal: 1, _id: 1 }, '-__v')
     const entries = [...new Set(result.items.flatMap(match => match.sides.filter(Boolean).map(String)))]
     respond(res, { ...result, entries: await entryLabels(models, tournament, entries) })

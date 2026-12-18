@@ -1,7 +1,8 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { rateLimit } from 'express-rate-limit'
-import { ApiError } from './http.js'
+import { ApiError, respond } from './http.js'
+import { id, missing } from './competition/validation.js'
 import { createApp } from './app.js'
 import { readAuthConfig, readConfig } from './config.js'
 import { openDatabase } from './database.js'
@@ -50,6 +51,11 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
   return api => {
     api.use(['/teams', '/tournaments', '/registrations', '/matches', '/notifications', '/admin', '/reports'], limit)
     api.use('/auth', auth.router)
+    api.get('/users/:userId/profile', async (req, res) => {
+      const user = await models.User.findOne({ _id: id(req.params.userId), status: 'active' }, 'fullName avatarUrl').lean()
+      if (!user) missing('Player profile')
+      respond(res, { id: String(user._id), fullName: user.fullName, avatarUrl: user.avatarUrl })
+    })
     api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify, changed }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
     api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))

@@ -11,8 +11,8 @@ function TeamTiles({ sides, values, captions, className = '' }) {
 }
 
 function CricketScore({ fixture, score }) {
-  return <div className="cricket-innings">{fixture.sides.map((side, index) => <section key={side}>
-    <span>Innings {index + 1}</span><h3>{side}</h3>
+  return <div className="cricket-innings">{(fixture.inningsOrder?.length ? [...fixture.inningsOrder, ...[0,1].filter(side=>!fixture.inningsOrder.includes(side))] : [0,1]).map((index, innings) => <section key={index}>
+    <span>Innings {innings + 1}</span><h3>{fixture.sides[index]}</h3>
     <strong>{score['runs' + index] ?? '—'}/{score['wickets' + index] ?? '—'}</strong>
     <p>{score['overs' + index] ?? '—'} overs</p>
   </section>)}</div>
@@ -68,8 +68,8 @@ function EsportsScore({ fixture, event, score }) {
   const { bestOf } = scoreSettings(event)
   const rows = scorePairs(score, 'm', bestOf)
   return <div className="esports-score"><p>{event.config?.title || 'Valorant'} · Best of {bestOf}</p>
-    <div className="competition-table"><Table columns={['Map', ...fixture.sides]} rows={rows.map(([a, b], index) =>
-      [score['map' + (index + 1)] || 'Map ' + (index + 1), a ?? '—', b ?? '—']
+    <div className="competition-table"><Table columns={['Map', ...fixture.sides, ...(fixture.mapFinished ? ['Status'] : [])]} rows={rows.map(([a, b], index) =>
+      [score['map' + (index + 1)] || 'Map ' + (index + 1), a ?? '—', b ?? '—', ...(fixture.mapFinished ? [fixture.mapFinished[index] === undefined ? 'Pending' : fixture.mapFinished[index] ? 'Finished' : 'In progress'] : [])]
     )} /></div>
   </div>
 }
@@ -120,13 +120,13 @@ function ScoreEntry({ fixture, event, source, save, close }) {
   </Card>
 }
 
-export function ScorePanel({ fixture, event, writable, save }) {
+export function ScorePanel({ fixture, event, writable, save, live = false }) {
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
-  const score = fixture.score || demoScores[fixture.id]
+  const score = fixture.score || (!live ? demoScores[fixture.id] : undefined)
   const Board = boards[event.sport]
   const allowed = writable && !['Cancelled', 'Abandoned'].includes(fixture.status)
-  const winner = fixture.winner ?? (fixture.id === 'basketball-01' && fixture.status === 'Completed' && !fixture.score ? 0 : undefined)
+  const winner = fixture.winner ?? (!live && fixture.id === 'basketball-01' && fixture.status === 'Completed' && !fixture.score ? 0 : undefined)
   return <>
     <Card className="sport-score" style={{ '--sport-color': sports.find(([name]) => name === event.sport)?.[1] }}>
       <div className="management-heading"><div><Badge>{event.sport}</Badge><h2>{scoringLabels[event.sport]}</h2></div>

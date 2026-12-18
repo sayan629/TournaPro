@@ -1,5 +1,5 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
-export const demoMode = import.meta.env.MODE === 'test' || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true')
+export const demoMode = import.meta.env.DEV && (import.meta.env.MODE === 'test' || import.meta.env.VITE_DEMO_MODE === 'true')
 export const sessionKey = 'tournapro.accessToken'
 
 export class ApiError extends Error {
@@ -26,7 +26,8 @@ export async function apiRequest(path, { body, token, ...options } = {}) {
       sessionStorage.removeItem(sessionKey)
       window.dispatchEvent(new Event('tournapro:expired'))
     }
-    throw new ApiError(data?.error?.message || `Request failed (${response.status})`, response.status, data?.error?.code)
+    const details = Array.isArray(data?.error?.details) ? data.error.details.map(item => item.message).filter(Boolean).join(' ') : ''
+    throw new ApiError(details || data?.error?.message || `Request failed (${response.status})`, response.status, data?.error?.code)
   }
   if (response.status !== 204 && !data) throw new Error('The server returned an invalid response.')
   return data
