@@ -45,7 +45,7 @@ export async function createAuth({ config, store, origin, google = googleProvide
   router.post('/register', throttle, validateBody(
     body('fullName').isString().withMessage('Full name is required.').bail().trim()
       .isLength({ min: 2, max: 100 }).withMessage('Full name must contain 2 to 100 characters.'),
-    emailField(), passwordField(12)
+    emailField(), passwordField(6)
   ), async (req, res) => {
     const { fullName, email, password } = req.validated
     const passwordHash = await bcrypt.hash(password, config.bcryptRounds)
@@ -99,7 +99,7 @@ export async function createAuth({ config, store, origin, google = googleProvide
 
   router.post('/reset-password', throttle, validateBody(
     body('token').isString().bail().matches(/^[A-Za-z0-9_-]{43}$/).withMessage('Enter the reset token.'),
-    passwordField(12)
+    passwordField(6)
   ), async (req, res) => {
     await recovery.reset(req.validated.token, req.validated.password)
     return respond(res, { message: 'Password updated. Sign in again to continue.' })

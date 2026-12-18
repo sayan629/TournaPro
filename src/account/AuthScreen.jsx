@@ -35,8 +35,8 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
     const problems = {}
     if (registration && !value('name')) problems.name = 'Enter your full name.'
     if (!reset && (!value('email') || form.elements.email.validity.typeMismatch)) problems.email = 'Enter a valid email address.'
-    const minimum = live ? (login ? 1 : 12) : 8
-    if (mode !== 'forgot' && (live ? Array.from(password).length : password.length) < minimum) problems.password = 'Use at least ' + minimum + ' characters.'
+    const minimum = live && login ? 1 : 6
+    if (mode !== 'forgot' && Array.from(password).length < minimum) problems.password = 'Use at least ' + minimum + ' characters.'
     if (live && mode !== 'forgot' && (new TextEncoder().encode(password).length > 72 || password.includes('\0'))) problems.password = 'Use no more than 72 UTF-8 bytes and no null characters.'
     if (live && reset && !value('token')) problems.token = 'Enter your reset token.'
     if ((registration || reset) && password !== fields.get('confirm')) problems.confirm = 'Passwords must match.'
@@ -135,7 +135,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
                   <div>
                     {login && <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>}
                     <div className={login ? 'password-field' : ''}>
-                      {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: live ? (login ? 'Your password' : 'Min. 12 characters') : 'Min. 8 characters' })}
+                      {field('password', 'Password', { type: visible ? 'text' : 'password', autoComplete: login ? 'current-password' : 'new-password', placeholder: login ? 'Your password' : 'Min. 6 characters' })}
                       {login && <button type="button" className="password-toggle" aria-pressed={visible}
                         onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>}
                     </div>

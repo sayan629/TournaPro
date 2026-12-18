@@ -53,6 +53,14 @@ test('registration canonicalizes email, uses bcrypt and rejects duplicates and r
   assert.equal((await call('/auth/register', { body: { ...body, password: '🍀'.repeat(19) } })).status, 400)
 })
 
+test('registration accepts six-character passwords and rejects shorter passwords', async t => {
+  const { call } = await harness(t)
+  const body = { fullName: 'Example Player', email: 'six@example.test' }
+  assert.equal((await call('/auth/register', { body: { ...body, password: 'Abc12' } })).status, 400)
+  assert.equal((await call('/auth/register', { body: { ...body, password: 'Abc123' } })).status, 201)
+  assert.equal((await call('/auth/login', { body: { email: body.email, password: 'Abc123' } })).status, 200)
+})
+
 test('login, /me, server-side roles, and per-session logout', async t => {
   const { call, store } = await harness(t)
   await call('/auth/register', { body: { fullName: 'Example Player', email: 'player@example.test', password } })
@@ -135,7 +143,7 @@ test('reset tokens are hashed, replaced on reissue, single-use, and revoke old s
   const user = [...store.users.values()][0]
   assert.match(user.resetTokenHash, /^[a-z0-9]{64}$/)
   assert.notEqual(user.resetTokenHash, token)
-  const changed = 'new-synthetic-password'
+  const changed = 'New123'
   const reset = candidate => call('/auth/reset-password', { body: { token: candidate, password: changed } })
   assert.equal((await reset(expiredByReplacement)).status, 400)
   const concurrent = await Promise.all([reset(token), reset(token)])

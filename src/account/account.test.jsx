@@ -1,6 +1,8 @@
-import { afterEach, test, expect } from 'vitest'
+import { afterEach, test, expect, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import App from '../App'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AuthScreen } from './AuthScreen'
 
 afterEach(cleanup)
 function open(path) {
@@ -30,6 +32,22 @@ test('registration validates email and confirmation, then opens a team manager s
 test('guest profile access redirects to sign in', () => {
   open('/profile')
   expect(screen.getByRole('heading', { name: 'Sign in to TournaPro' })).toBeInTheDocument()
+})
+test('live registration accepts six characters and rejects five', async () => {
+  const onSignIn = vi.fn().mockResolvedValue(undefined)
+  render(<MemoryRouter initialEntries={['/register']}><Routes><Route path="/register" element={<AuthScreen live mode="register" onSignIn={onSignIn} />} /><Route path="/dashboard" element={<h1>Dashboard</h1>} /></Routes></MemoryRouter>)
+  fill('Full name', 'Taylor Lee')
+  fill('Email address', 'taylor@example.test')
+  fill('Password', 'Abc12')
+  fill('Confirm password', 'Abc12')
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(screen.getByText('Use at least 6 characters.')).toBeInTheDocument()
+  expect(onSignIn).not.toHaveBeenCalled()
+  fill('Password', 'Abc123')
+  fill('Confirm password', 'Abc123')
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByRole('heading', { name: 'Dashboard' })
+  expect(onSignIn).toHaveBeenCalledWith({ email: 'taylor@example.test', name: 'Taylor Lee', password: 'Abc123' }, true)
 })
 test('recovery preview explicitly confirms that no email was sent', () => {
   open('/forgot-password')
