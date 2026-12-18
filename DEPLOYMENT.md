@@ -43,10 +43,13 @@ Deploy the resulting dist/ directory as static assets and run the backend with i
 | CLOUDINARY_CLOUD_NAME | Approved cloud name |
 | CLOUDINARY_API_KEY | Approved provider key, supplied securely |
 | CLOUDINARY_API_SECRET | Approved provider secret, supplied securely |
+| GOOGLE_CLIENT_ID | Google OAuth Web client ID |
+| GOOGLE_CLIENT_SECRET | Google OAuth Web client secret, supplied securely |
+| TOURNAMENT_CODE_SECRET | Optional independent stable secret of at least 32 bytes. Defaults to JWT_SECRET. Rotating it requires replacing codes. |
 
 Generate new JWT secret material for production using Node's secure randomBytes function. Keep backend/.env and deployment secrets out of Git and frontend environment variables.
 
-Frontend build variables are public. The recommended defaults are VITE_API_BASE_URL=/api/v1 and an empty VITE_SOCKET_URL, which resolves to the same origin. Development demo mode is ignored by production builds.
+Frontend build variables are public. The recommended defaults are VITE_API_BASE_URL=/api/v1 and an empty VITE_SOCKET_URL, which resolves to the same origin. Development demo mode is ignored by production builds. Register the approved HTTPS frontend origin and exact /auth/google/callback redirect URI in the Google OAuth Web application configuration.
 
 ## HTTPS and reverse proxy
 
@@ -82,7 +85,7 @@ Use the actual registered account address. The bootstrap command refuses to crea
 
 ## Current limitations
 
-- Password recovery forms use the actual API. Email delivery is unconfigured, so no reset message is sent. Google OAuth is also unconfigured.
+- Password recovery forms use the actual API. Email delivery is unconfigured, so no reset message is sent. Google OAuth credentials are configured for local testing, and successful real consent verification remains pending.
 - Invitations and pair entries use a participant's shared account ID. Team invitation activity is available in My Teams. Tournament updates appear in the Notifications centre.
 - Uploads are PNG only, at most 1 MiB and 2048 pixels per side. Local storage remains available for eligible isolated loopback development.
 - Confirmed league and group standings use the supported sport-specific metrics. Team-level scorecards do not provide individual player performance, and cricket net run rate is unavailable. Completed score corrections, knockout cancellation requiring bracket resolution and waitlisting are outside the current backend contract.

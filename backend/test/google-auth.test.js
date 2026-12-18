@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import jwt from 'jsonwebtoken'
 import { googleAccount, googleProvider } from '../src/google-auth.js'
 import { memoryAuthStore } from './memory-store.js'
 
@@ -38,4 +39,6 @@ test('Google OAuth flow rejects tampered proof and mismatched state before token
   assert.ok(url.searchParams.get('nonce'))
   await assert.rejects(provider.verify({ code: 'test-code', state: 'wrong-state', proof: flow.proof }), /could not be verified/)
   await assert.rejects(provider.verify({ code: 'test-code', state: url.searchParams.get('state'), proof: 'invalid-token' }), /could not be verified/)
+  const expired = jwt.sign({ state: 'expired', verifier: 'test', nonce: 'test' }, 'temporary-test-secret-that-is-at-least-32-bytes', { audience: 'tournapro-google-flow', expiresIn: -1 })
+  await assert.rejects(provider.verify({ code: 'test-code', state: 'expired', proof: expired }), /could not be verified/)
 })

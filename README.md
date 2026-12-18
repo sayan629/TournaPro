@@ -24,6 +24,14 @@ Open http://localhost:5173 and check http://127.0.0.1:4000/api/v1/health. Match 
 
 Registration assigns the Player role. A trusted operator may bootstrap the first administrator after the intended account has been registered, using the CLI described in backend/README.md. Administrators can assign manager and organizer roles through the administration workspace. Users cannot elevate their own role. Valid sessions restore through /auth/me, and expired or revoked sessions require sign-in. A registered account can copy its account ID from My Profile for team invitations and pair registration.
 
+### Google sign-in and tournament access codes
+
+Google is the primary sign-in option. Existing password accounts retain their migration sign-in and recovery flow. Sign in with the existing password and use **Link Google account** in Settings to link a matching verified Google email. Google sessions use the same revocable TournaPro JWT and retain existing permissions.
+
+Configure a Google OAuth Web application client with the authorized origin http://localhost:5173 and exact callback http://localhost:5173/auth/google/callback. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env. Only the backend exchanges authorization codes and verifies Google identity tokens. With the configured local credentials, the browser reached Google's actual account sign-in page without an invalid-client or redirect-URI error. Live consent and successful sign-in still require the account owner's browser interaction.
+
+Publishing a tournament automatically reserves a four-digit code. Organizers can view, copy, revoke or regenerate it from tournament management. Administrators can manage codes from tournament moderation. Google-authenticated players can redeem a code in **Join Tournament** on the dashboard and view the tournament's real fixtures, results, standings, bracket, participants and announcements. A private tournament requires a valid access grant. Public tournament visibility remains governed by its existing public status. Redemption grants viewing access and is separate from competitive registration. Revocation, regeneration and suspension invalidate old grants.
+
 ## Production build preview
 
 ```powershell
@@ -58,6 +66,15 @@ node --env-file=backend/.env backend/scripts/verify-phase10.mjs
 The runner uses a uniquely prefixed Atlas namespace and temporary provider assets. It verifies player, manager, organizer, spectator and administrator workflows, all six score-entry formats, actual image uploads, Socket.IO result delivery, report/audit persistence, API-failure retry and logout. It captures 42 screenshots across 14 screens at widths of 1440, 768 and 390 pixels in review/phase-10. It uses fictional accounts and attempts to remove its own test collections and images. Normal application records are untouched.
 
 The final isolated browser run passed with no horizontal page overflow. Final verification passed 34 frontend tests, 45 backend tests, frontend lint, backend syntax checks and the production build. Production dependency audits found zero reported vulnerabilities in the frontend and backend. The restarted local backend reports healthy with Atlas connected, and the local production preview passed protected-route, keyboard-focus and empty-catalog checks at all three requested widths.
+
+The Phase 10 addendum increased the backend suite to 51 tests. The updated isolated browser runner verifies code issuance, redemption, revocation, regeneration and lockout, alongside the original six sport journeys. An additional focused check verifies the unique code index and access in every sport, organizer code display, mobile leading-zero redemption and private Socket.IO room access. Run it after building the frontend with:
+
+```powershell
+$env:TOURNAPRO_LIVE_VERIFY='isolated-collections'
+node --env-file=backend/.env backend/scripts/verify-access-codes.mjs
+```
+
+The code tests use isolated accounts and application-issued test Google-method sessions. A real Google OAuth exchange is verified separately through the configured login flow.
 
 See [implementation progress](IMPLEMENTATION_PLAN.md) for phase status and [deployment readiness](DEPLOYMENT.md) for environment prerequisites and known limitations.
 

@@ -26,6 +26,25 @@ The opt-in browser journey runner is backend/scripts/verify-phase10.mjs. Build t
 
 The sections below retain the preceding API contracts and verification history.
 
+### Phase 10 addendum API contracts
+
+| Method and route (under /api/v1) | Access and behavior |
+| --- | --- |
+| GET /auth/google/start | Creates a short-lived signed OAuth flow cookie and returns a Google authorization URL. Requires configured backend Google credentials. |
+| POST /auth/google/complete | Accepts code and state, exchanges the code server-side with PKCE, validates the Google ID token, issuer, audience, expiry, nonce and verified email. Optional existing bearer session permits linking only a matching account. Returns the normal revocable TournaPro session. |
+| GET /tournaments/:id/access-code | Organizer owner or administrator. Returns status and the four-digit code when active. Cache disabled. |
+| POST /tournaments/:id/access-code | Organizer owner or administrator. Body action is revoke or regenerate. Audits the action and invalidates prior code grants. |
+| POST /tournament-access/redeem | Google-authenticated session only. Body code is a string containing exactly four ASCII digits. Returns the matched published, active tournament summary and records a generation-bound grant. |
+| GET /tournament-access/mine | Google-authenticated session. Returns the currently valid redeemed tournament summaries (up to 500 grants). |
+
+Google sign-in requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env. The authorized callback is CLIENT_URL/auth/google/callback. Existing accounts are linked only after an authenticated session for the same verified email, protecting privileged roles from an email-only account takeover. New users receive the default Player role. Google-only accounts have no password hash, and password reset remains available for legacy password accounts. Google sessions record their authentication method in a signed token, which is enforced for code redemption and private code-granted access.
+
+Each publication reserves a unique keyed code hash within the publication transaction. A random seed and a keyed derivation permit the authorized organizer to retrieve the original code while storing no plaintext code. A unique sparse MongoDB index prevents duplicate active reservations. Collisions retry the transaction. Set TOURNAMENT_CODE_SECRET to a stable independent secret of at least 32 bytes, or use the existing JWT secret fallback. Rotating this key requires issuing replacement codes. Existing active published tournaments are backfilled at startup without reissuing revoked codes.
+
+Redemption limits are five attempts per authenticated user and twenty per IP in a 15-minute window, with an identical unavailable-code response for wrong, unknown and inactive codes. Limits are process-local, consistent with the existing single-process deployment. A code is an access convenience and grants no organizer roles or competitive entry. Revocation and regeneration invalidate grants by generation, and suspension, completion, cancellation or archival revoke the active code. Public tournaments retain ordinary public visibility; private reads and Socket.IO subscriptions recheck the grant. A resumed tournament requires an authorized new code generation.
+
+The isolated Atlas verifier backend/scripts/verify-access-codes.mjs checks six sports, unique indexed reservations, leading-zero redemption, organizer code display, mobile dashboard entry and automatic suspension revocation. The updated Phase 10 browser runner also checks the invalid/revoked code response, repeated publish and temporary lockout, alongside scoring and standings. Both use isolated application test sessions; actual Google consent requires a real account sign-in.
+
 ## Setup
 
 1. Install Node.js 22 or later, then run npm ci in this directory.

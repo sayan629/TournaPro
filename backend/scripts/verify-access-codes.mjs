@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID, randomBytes, createHmac } from 'node:crypto'
 import mongoose from 'mongoose'
+import { chromium } from '@playwright/test'
+import { preview } from 'vite'
 import { readConfig, readAuthConfig } from '../src/config.js'
 import { startServer } from '../src/startup.js'
 import { mongoAuthStore } from '../src/auth-models.js'
@@ -10,8 +12,8 @@ import { newCode, codeFromSeed } from '../src/competition/access-codes.js'
 
 if (process.env.TOURNAPRO_LIVE_VERIFY !== 'isolated-collections') throw new Error('Explicit isolated verification required.')
 const prefix = 'tp_verify_' + randomUUID().replaceAll('-', '') + '_'
-const config = { ...readConfig(), auth: readAuthConfig(), port: 0, host: '127.0.0.1', origin: 'http://localhost:5173' }
-let database, running
+const config = { ...readConfig(), auth: readAuthConfig(), port: 0, host: '127.0.0.1', origin: 'http://127.0.0.1:5189' }
+let database, running, browser, vite
 try {
   running = await startServer(config, { connect: async uri => {
     database = mongoose.createConnection(uri, { serverSelectionTimeoutMS: 8000, bufferCommands: false })
@@ -20,7 +22,8 @@ try {
     database.model = (name, schema, collection, options) => original(name, schema, schema ? prefix + name.toLowerCase() : collection, options)
     return database
   }, log: () => {} })
-  const base = 'http://127.0.0.1:' + running.server.address().port + '/api/v1'
+  const backend = 'http://127.0.0.1:' + running.server.address().port
+  const base = backend + '/api/v1'
   const store = await mongoAuthStore(database)
   const tokens = createTokens(config.auth, store)
   const owner = await store.createUser({ fullName: 'Isolated Organizer', email: 'owner@example.test', role: 'organizer', passwordHash: randomBytes(32).toString('hex') })
@@ -76,17 +79,37 @@ try {
   const { code: leadingCode, ...fields } = leading
   await database.models.TournamentCode.updateOne({ _id: first.id }, { $set: fields })
   assert.equal((await call(first.path + '/access-code', 'GET', ownerToken)).code, leadingCode)
-  await call('/tournament-access/redeem', 'POST', viewers[2], { code: leadingCode })
+  vite = await preview({ preview: { host: '127.0.0.1', port: 5189, strictPort: true, proxy: { '/api': backend, '/socket.io': { target: backend, ws: true } } } })
+  browser = await chromium.launch({ channel: 'msedge', headless: true })
+  const organizerPage = await browser.newPage()
+  await organizerPage.goto(config.origin + '/login')
+  await organizerPage.evaluate(token => sessionStorage.setItem('tournapro.accessToken', token), ownerToken)
+  await organizerPage.goto(config.origin + '/organizer/tournaments/isolated-cricket')
+  await organizerPage.getByText(leadingCode, { exact: true }).waitFor()
+  await organizerPage.getByRole('button', { name: 'Copy code', exact: true }).waitFor()
+  const playerPage = await browser.newPage({ viewport: { width: 390, height: 900 } })
+  await playerPage.goto(config.origin + '/login')
+  await playerPage.evaluate(token => sessionStorage.setItem('tournapro.accessToken', token), viewers[2])
+  await playerPage.goto(config.origin + '/dashboard')
+  await playerPage.getByLabel('Tournament code', { exact: true }).fill(leadingCode)
+  await playerPage.getByRole('button', { name: 'Join tournament', exact: true }).click()
+  await playerPage.getByRole('heading', { name: 'Isolated Cricket', exact: true }).waitFor()
+  await playerPage.getByText('Live updates connected', { exact: true }).waitFor()
+  await playerPage.goto(config.origin + '/dashboard')
+  await playerPage.getByRole('link', { name: 'Isolated Cricket', exact: false }).waitFor()
+  assert.ok(await playerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await call(first.path, 'GET', viewers[2])
   await call(first.path + '/status', 'PATCH', ownerToken, { status: 'suspended' })
   assert.equal((await call(first.path + '/access-code', 'GET', ownerToken)).status, 'revoked')
   await call(first.path, 'GET', viewers[2], undefined, 404)
   assert.ok(await database.models.AuditLog.exists({ target: first.id, action: 'tournament.code_revoked' }))
-  console.log('Atlas unique index, leading-zero redemption, and audited suspension revocation verified.')
+  console.log('Atlas unique index, organizer code display, mobile leading-zero redemption, accessible dashboard and audited suspension revocation verified.')
 } catch (error) {
   console.error('Access-code isolated verification failed:', error.name, error.name === 'AssertionError' ? error.message.split('\n')[0] : '')
   process.exitCode = 1
 } finally {
+  await browser?.close().catch(() => {})
+  await vite?.close().catch(() => {})
   if (database) for (const model of Object.values(database.models)) if (model.collection.name.startsWith(prefix)) await model.collection.drop().catch(() => {})
   if (running) await running.close()
   else await database?.destroy().catch(() => {})

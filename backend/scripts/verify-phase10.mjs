@@ -262,7 +262,7 @@ try {
   assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_generated'}))
   assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_revoked'}))
   assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_regenerated'}))
-  const unavailable=second.code=== '9999'?'9998':'9999'
+  const unavailable=first.code
   assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),404)
   assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),404)
   assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),429)

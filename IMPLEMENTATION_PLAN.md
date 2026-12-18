@@ -32,3 +32,9 @@ The default application uses the versioned Express REST API and authenticated So
 The production-build browser runner used an isolated Atlas collection namespace and temporary Cloudinary assets. It verified registration, session restoration, role guards, profile/avatar, teams/invitations, tournament publication/banner, team/individual/pair entries and withdrawal, approval, fixture generation, six sport scoreboards, a live Socket.IO result, public profiles, fixture filters, moderation, audit, API-error retry and logout. Fourteen screens were checked at 1440, 768 and 390 pixels without page overflow.
 
 See README.md, backend/README.md and DEPLOYMENT.md for installation, API additions, test commands and limitations. The final phase awaits review. Public production hosting has not been authorized or performed.
+
+### Mandatory Phase 10 addendum
+
+Google OAuth is the primary sign-in method with existing password-account migration retained. Google identity tokens are verified server-side after an authorization-code exchange with state, nonce and PKCE validation. New Google accounts default to Player, and linking legacy accounts requires an authenticated matching account. The configured credentials and Google authorization URL were checked. Actual user consent and a successful real sign-in remain the external verification gate.
+
+Tournament access codes are issued in the publication transaction and support organizer/admin copy, revocation and regeneration. Google-authenticated viewers redeem the code for a revocable access grant. Suspension and terminal lifecycle changes revoke codes and grants. Unit checks, the isolated Atlas code verification and the full production-build browser journeys across all six sports passed. The latest regression totals are 51 backend and 34 frontend tests. The addendum awaits final review and live Google consent verification.
