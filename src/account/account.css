@@ -36,7 +36,7 @@
 .account-theme .badge { background: #355102; color: var(--color-focus); }
 .auth-screen { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6); }
 .account-theme.auth-screen--with-background {
-  background: linear-gradient(90deg, rgb(10 14 22 / 12%), rgb(10 14 22 / 45%)), url('/auth-background.png') center / cover no-repeat;
+  background: linear-gradient(90deg, rgb(10 14 22 / 12%), rgb(10 14 22 / 45%)), url('/auth-background.png') 70% center / cover no-repeat;
   justify-items: end;
   padding-inline: clamp(24px, 7vw, 120px);
 }
@@ -114,6 +114,7 @@
 @media (max-width: 700px) {
   .account-theme.auth-screen--with-background {
     background-image: linear-gradient(rgb(10 14 22 / 55%), rgb(10 14 22 / 55%)), url('/auth-background.png');
+    background-position: center, 60% center;
     justify-items: center;
     padding-inline: 16px;
   }
