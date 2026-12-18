@@ -3,6 +3,7 @@ import { respond } from '../http.js'
 import { requireRole } from '../tokens.js'
 import { choice, conflict, escapeRegex, fail, forbidden, id, list, missing, object, optionalAuth, paging, same, sports, text, uid } from './validation.js'
 import { isoTime, nextStatus, publishState, statuses, tournamentFields } from './tournament-rules.js'
+import { hasCodeAccess, codeActive } from './access-codes.js'
 
 export const publicStatuses = ['upcoming', 'registration_open', 'registration_closed', 'ongoing', 'completed', 'cancelled']
 export const canManageTournament = (user, event) => Boolean(user && (user.role === 'admin' ||
@@ -14,7 +15,7 @@ function clean(event) {
   return view
 }
 
-export function createTournamentRoutes({ Tournament, authenticate, database, notify = async () => [], changed = () => {}, clock = () => new Date() }) {
+export function createTournamentRoutes({ Tournament, models, accessCodes, authenticate, database, notify = async () => [], changed = () => {}, clock = () => new Date() }) {
   const router = Router()
   const managerRole = requireRole('organizer', 'admin')
 
@@ -34,13 +35,16 @@ export function createTournamentRoutes({ Tournament, authenticate, database, not
     }
   }
 
-  async function changeStatus(req, fields, extra) {
+  async function changeStatus(req, fields, extra, publish = false) {
     if (!database) return writable(req, fields, extra)
-    const { event, update } = await database.transaction(async session => {
+    const work = async session => {
       const event = await writable(req, fields, extra, session)
+      if (publish && accessCodes) await accessCodes.generate(event, uid(req), session)
+      if (!codeActive(event) && accessCodes) await accessCodes.revoke(event, uid(req), session)
       const update = { type: 'tournament.updated', tournament: String(event._id), status: event.status }
       return { event, update: { ...update, recipients: await notify(update, session) } }
-    })
+    }
+    const { event, update } = await (publish && accessCodes ? accessCodes.retry(work) : database.transaction(work))
     await changed(update)
     return event
   }
@@ -74,7 +78,7 @@ export function createTournamentRoutes({ Tournament, authenticate, database, not
     const value = req.params.tournamentId
     const filter = /^[a-f0-9]{24}$/i.test(value) ? { $or: [{ _id: value }, { slug: value }] } : { slug: text(value, 'slug', 80) }
     const event = await Tournament.findOne(filter).lean()
-    if (!event || (!isPublicTournament(event) && !canManageTournament(req.auth?.user, event))) missing('Tournament')
+    if (!event || (!isPublicTournament(event) && !canManageTournament(req.auth?.user, event) && !(models && await hasCodeAccess(models, event, req.auth?.user)))) missing('Tournament')
     respond(res, clean(event))
   })
 
@@ -92,7 +96,7 @@ export function createTournamentRoutes({ Tournament, authenticate, database, not
     if (!event) missing('Tournament')
     if (!canManageTournament(req.auth.user, event)) forbidden()
     if (event.status !== 'draft') conflict('Only a draft can be published.')
-    const updated = await changeStatus(req, { status: publishState(event, clock()) }, { status: 'draft', updatedAt: event.updatedAt })
+    const updated = await changeStatus(req, { status: publishState(event, clock()) }, { status: 'draft', updatedAt: event.updatedAt }, true)
     respond(res, clean(updated))
   })
 

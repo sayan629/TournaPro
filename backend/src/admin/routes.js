@@ -4,6 +4,7 @@ import { roles, publicUser } from '../auth-models.js'
 import { requireRole } from '../tokens.js'
 import { choice, conflict, escapeRegex, forbidden, id, list, missing, object, paging, same, sports, text, uid } from '../competition/validation.js'
 import { canManageTournament, isPublicTournament } from '../competition/tournaments.js'
+import { codeActive, hasCodeAccess } from '../competition/access-codes.js'
 import { statuses } from '../competition/tournament-rules.js'
 import { reportCategories, reportStates, reportTargets } from './models.js'
 
@@ -47,7 +48,7 @@ function by(query, field, values) {
   return query[field] === undefined ? {} : { [field]: choice(query[field], values, field) }
 }
 
-export function createAdminRoutes({ database, models, authenticate, notify = async () => [], changed = () => {} }) {
+export function createAdminRoutes({ database, models, accessCodes, authenticate, notify = async () => [], changed = () => {} }) {
   const { User, Team, Tournament, Report, AuditLog, AdminLock, Match, TournamentRegistration } = models
   const router = Router()
   router.use('/admin', authenticate, requireRole('admin'))
@@ -124,6 +125,7 @@ export function createAdminRoutes({ database, models, authenticate, notify = asy
       const before = { status: event.status, moderation: event.moderation }
       Object.assign(event, tournamentDecision(event, action))
       await event.save({ session })
+      if (!codeActive(event) && accessCodes) await accessCodes.revoke(event, uid(req), session)
       await audit(req, 'tournament.' + action, 'tournament', tournament, { before, after: { status: event.status, moderation: event.moderation }, reason }, session)
       const update = { type: 'tournament.updated', tournament, status: event.status }
       return { event: await Tournament.findById(tournament, tournamentFields).session(session).lean(), update: { ...update, recipients: await notify(update, session) } }
@@ -166,7 +168,7 @@ export function createAdminRoutes({ database, models, authenticate, notify = asy
     const description = text(input.description, 'description', 2000)
     const Model = { user: User, team: Team, tournament: Tournament }[targetType]
     const item = await Model.findById(target).lean()
-    if (!item || (targetType === 'tournament' && !isPublicTournament(item) && !canManageTournament(req.auth.user, item)) ||
+    if (!item || (targetType === 'tournament' && !isPublicTournament(item) && !canManageTournament(req.auth.user, item) && !await hasCodeAccess(models, item, req.auth.user)) ||
         (targetType === 'team' && !item.active)) missing('Report target')
     if (targetType === 'user' && same(target, uid(req))) conflict('You cannot report your own account.')
     try {

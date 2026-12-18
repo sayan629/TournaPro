@@ -74,7 +74,7 @@ export async function createAuth({ config, store, origin, google = googleProvide
     if (!Object.keys(req.validated).length) throw new ApiError(400, 'INVALID_INPUT', 'No profile changes supplied.')
     const user = await store.updateProfile(String(req.auth.user._id), req.validated)
     if (!user) throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
-    respond(res, { user: publicUser(user) })
+    respond(res, { user: { ...publicUser(user), authMethod: req.auth.method } })
   })
   router.post('/logout', tokens.authenticate, async (req, res) => {
     await store.deleteSession(req.auth.sessionId, String(req.auth.user._id))

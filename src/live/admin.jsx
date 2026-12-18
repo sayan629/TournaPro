@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JoinTournament, TournamentCode } from './accessCodes'
 import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom'
 import { Badge, Button, Card, Feedback, Input, Table } from '../components'
 import { request } from '../api'
@@ -25,6 +26,7 @@ export function LiveAdmin({session,section='overview'}){
     {searchable&&<Card><Input id="admin-search" label="Search" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}/></Card>}
     {error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}
     {selection&&<AdminDecision key={selection._id} section={section} selection={selection} submit={submit} busy={busy} close={()=>setSelection(null)}/>}
+    {selection && section === 'tournaments' && selection.status !== 'draft' && <TournamentCode key={selection._id} event={selection} token={session.token} />}
     <Resource result={result}>{data=><><Card>{data.items.length?<Table columns={section==='audit'?['Action','Actor','Target','Date','Details']:['Name / target','Status','Details','Actions']} rows={data.items.map(item=>section==='audit'?[item.action,item.actor,item.target,new Date(item.createdAt).toLocaleString(),JSON.stringify(item.metadata||{})]:[item.fullName||item.name||item.target,item.status||(item.active?'Active':'Inactive'),item.email||item.sport||item.description,item._id===session.user.id?'Current account':<Button key={item._id} secondary onClick={()=>{setSelection(item);setError('');setNotice('')}}>Manage</Button>])}/>:<p>No records match.</p>}</Card><div className="catalog-pages"><Button secondary disabled={page===1} onClick={()=>setPage(page-1)}>Previous</Button><span>Page {page}</span><Button secondary disabled={page*data.limit>=data.total} onClick={()=>setPage(page+1)}>Next</Button></div></>}</Resource>
   </div>
 }
@@ -48,7 +50,7 @@ export function LiveNotifications({session}){
 export function LiveDashboard({session}){
   const records=useResource('/registrations/me?limit=20',session.token)
   const teams=useResource('/teams/mine?limit=20',session.token)
-  return <div className="account-page player-dashboard"><h1>Welcome, {session.user.name}</h1><Card className="dashboard-welcome"><div><h2>Your tournament workspace</h2><p>Manage teams, follow registrations, and explore competitions.</p></div><Link className="button" to="/tournaments">Browse tournaments</Link></Card><div className="management-grid"><Card><h2>My teams</h2><Resource result={teams}>{data=><strong>{data.total}</strong>}</Resource><Link to="/teams">View teams</Link></Card><Card><h2>My registrations</h2><Resource result={records}>{data=><strong>{data.total}</strong>}</Resource><Link to="/registrations">View registrations</Link></Card><Card><h2>Notifications</h2><Link to="/notifications">Open inbox</Link></Card></div></div>
+  return <div className="account-page player-dashboard"><h1>Welcome, {session.user.name}</h1><Card className="dashboard-welcome"><div><h2>Your tournament workspace</h2><p>Manage teams, follow registrations, and explore competitions.</p></div><Link className="button" to="/tournaments">Browse tournaments</Link></Card><JoinTournament session={session} /><div className="management-grid"><Card><h2>My teams</h2><Resource result={teams}>{data=><strong>{data.total}</strong>}</Resource><Link to="/teams">View teams</Link></Card><Card><h2>My registrations</h2><Resource result={records}>{data=><strong>{data.total}</strong>}</Resource><Link to="/registrations">View registrations</Link></Card><Card><h2>Notifications</h2><Link to="/notifications">Open inbox</Link></Card></div></div>
 }
 
 export function LiveReports({session}){

@@ -4,10 +4,11 @@ import { choice, conflict, forbidden, id, list, missing, number, object, optiona
 import { canManageTournament, isPublicTournament } from '../competition/tournaments.js'
 import { isoTime } from '../competition/tournament-rules.js'
 import { generatePlan } from './fixture-plan.js'
+import { hasCodeAccess } from '../competition/access-codes.js'
 
 export async function visibleEvent(models, tournament, user) {
   const event = await models.Tournament.findById(tournament).lean()
-  if (!event || (!isPublicTournament(event) && !canManageTournament(user, event))) missing('Tournament')
+  if (!event || (!isPublicTournament(event) && !canManageTournament(user, event) && !await hasCodeAccess(models, event, user))) missing('Tournament')
   return event
 }
 

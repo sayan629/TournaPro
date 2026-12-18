@@ -2,6 +2,7 @@ import { Server } from 'socket.io'
 import { id } from '../competition/validation.js'
 import { canManageTournament, isPublicTournament } from '../competition/tournaments.js'
 import { visibleEvent } from '../matches/fixtures.js'
+import { hasCodeAccess } from '../competition/access-codes.js'
 
 const tournamentRoom = value => 'tournament:' + value
 const matchRoom = value => 'match:' + value
@@ -89,7 +90,7 @@ export function attachRealtime(server, { origin, verifyToken, models, log = () =
         catch { socket.disconnect(true); return }
         if (personal.has(String(user._id))) socket.emit('notification:new', payload)
         if (registrationEvent || !destination.some(room => socket.rooms.has(room))) return
-        if (!isPublicTournament(event) && !canManageTournament(user, event)) {
+        if (!isPublicTournament(event) && !canManageTournament(user, event) && !await hasCodeAccess(models, event, user)) {
           for (const room of destination) await socket.leave(room)
           return
         }

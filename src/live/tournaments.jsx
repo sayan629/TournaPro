@@ -9,6 +9,7 @@ import { Resource } from './resource'
 import { useResource } from './useResource'
 import { ImagePicker } from './profile'
 import { uploadImage } from './media'
+import { TournamentCode } from './accessCodes'
 
 const formats = { single_elimination: 'Single elimination', round_robin: 'Round robin', groups_then_knockout: 'Group stage and knockout' }
 const statuses = { draft:'Draft', upcoming:'Upcoming', registration_open:'Registration open', registration_closed:'Registration closed', ongoing:'Ongoing', completed:'Completed', cancelled:'Cancelled', suspended:'Suspended', archived:'Archived' }
@@ -76,7 +77,7 @@ function Managed({ event, token, reload }) {
     <div className="account-actions">{event.status === 'draft' && <Link className="button" to={'/organizer/tournaments/'+event.slug+'/edit'}>Edit draft</Link>}<Link className="button secondary" to={'/organizer/tournaments/'+event.slug+'/registrations'}>Review registrations</Link><Link to={'/tournaments/'+event.slug}>View tournament</Link></div>
     <h2>Lifecycle</h2><div className="account-actions">{(transitions[event.status]||[]).map(status => <Button key={status} disabled={busy} onClick={() => window.confirm('Change tournament to '+(statuses[status]||status)+'?') && run(base+(status==='publish'?'/publish':'/status'),status==='publish'?'POST':'PATCH',status==='publish'?{}:{status})}>{status==='publish'?'Publish':statuses[status]}</Button>)}</div>
     {['registration_closed','ongoing'].includes(event.status) && !event.fixturesGeneratedAt && <Button disabled={busy} onClick={() => run(base+'/fixtures/generate','POST',{})}>Generate fixtures</Button>}
-  </Card><Card><h2>Tournament banner</h2><ImagePicker file={file} setFile={setFile} setError={setError}/>{progress!==null && <progress max="100" value={progress} aria-label="Upload progress"/>}<Button disabled={busy||!file} onClick={async()=>{setBusy(true);setError('');try{await uploadImage(base+'/banner',file,token,setProgress);setNotice('Banner uploaded.');setFile(null);reload()}catch(error){setError(error.message)}finally{setBusy(false);setProgress(null)}}}>Upload banner</Button></Card>
+  </Card>{event.status !== "draft" && <TournamentCode event={event} token={token} />}<Card><h2>Tournament banner</h2><ImagePicker file={file} setFile={setFile} setError={setError}/>{progress!==null && <progress max="100" value={progress} aria-label="Upload progress"/>}<Button disabled={busy||!file} onClick={async()=>{setBusy(true);setError('');try{await uploadImage(base+'/banner',file,token,setProgress);setNotice('Banner uploaded.');setFile(null);reload()}catch(error){setError(error.message)}finally{setBusy(false);setProgress(null)}}}>Upload banner</Button></Card>
   <Card><h2>Publish announcement</h2><form className="account-form" onSubmit={e=>{e.preventDefault();run(base+'/announcements','POST',Object.fromEntries(new FormData(e.currentTarget)))}}><Input id="announcement-title" name="title" label="Title" required maxLength={120}/><label className="field">Announcement<textarea name="body" required maxLength={4000}/></label><Button disabled={busy}>Publish</Button></form></Card>
   {error&&<Feedback error>{error}</Feedback>}{notice&&<Feedback>{notice}</Feedback>}<Competition event={event} token={token}/></div>
 }

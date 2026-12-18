@@ -43,10 +43,12 @@ export function readConfig(env = process.env) {
 export function readAuthConfig(env = process.env) {
   const secret = env.JWT_SECRET || ''
   if (Buffer.byteLength(secret) < 32) throw new Error('JWT_SECRET must contain at least 32 bytes of secret material')
+  const codeSecret = env.TOURNAMENT_CODE_SECRET || secret
+  if (Buffer.byteLength(codeSecret) < 32) throw new Error('TOURNAMENT_CODE_SECRET must contain at least 32 bytes of secret material')
   const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : undefined
   if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) throw new Error('Both Google OAuth credentials are required')
   return {
-    secret, google,
+    secret, codeSecret, google,
     expiresIn: integer(env.JWT_EXPIRES_IN, 900, 'JWT_EXPIRES_IN', 60, 3600),
     bcryptRounds: integer(env.BCRYPT_ROUNDS, 12, 'BCRYPT_ROUNDS', 10, 14),
     resetTtl: integer(env.RESET_TOKEN_TTL_SECONDS, 900, 'RESET_TOKEN_TTL_SECONDS', 60, 3600),

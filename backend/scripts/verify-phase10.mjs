@@ -7,6 +7,9 @@ import { preview } from 'vite'
 import { readConfig, readAuthConfig } from '../src/config.js'
 import { startServer } from '../src/startup.js'
 import { createCloudinaryMedia } from '../src/competition/cloudinary-media.js'
+import { mongoAuthStore } from '../src/auth-models.js'
+import { googleAccount } from '../src/google-auth.js'
+import { createTokens } from '../src/tokens.js'
 
 if (process.env.TOURNAPRO_LIVE_VERIFY !== 'isolated-collections') throw new Error('Explicit isolated-collections verification required.')
 const prefix = 'tp_verify_' + randomUUID().replaceAll('-', '') + '_'
@@ -216,6 +219,54 @@ try {
     assert.equal(await spectator.getByRole('button',{name:'Confirm result'}).count(),0)
     console.log(sport+' score entry, persisted result and public scoreboard passed.')
   }
+
+  stage='tournament access code integration'
+  // Issue a test-only Google-method session in the isolated namespace using verified-claims adapter inputs.
+  // This verifies the application's code authorization, not a live Google identity exchange.
+  const authStore = await mongoAuthStore(database)
+  const codePlayer = await googleAccount(authStore, { sub:'isolated-google-code-player', email:'code-player@example.test', email_verified:true, name:'Code Player' })
+  const googleToken = await createTokens(config.auth, authStore).issue(codePlayer,'google')
+  const privateEvent = await api('/tournaments','POST',owner.token,{name:'Private code test',slug:'private-code-test',sport:'Badminton',entryType:'individual',format:'round_robin',visibility:'private',capacity:4,opens:date(-3600000),closes:date(3600000),start:date(7200000),end:date(86400000),location:'Pune',venue:'Test court',timezone:'UTC',description:'Access code test',config:{bestOf:3,points:21}})
+  const base = '/tournaments/' + privateEvent._id
+  await api(base+'/publish','POST',owner.token,{})
+  const first = await api(base+'/access-code','GET',owner.token)
+  assert.match(first.code,/^\d{4}$/)
+  async function status(path,method='GET',token,body){
+    const response=await fetch(backend+'/api/v1'+path,{method,headers:{...(token&&{Authorization:'Bearer '+token}),...(body!==undefined&&{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)})
+    return response.status
+  }
+  assert.equal(await status(base+'/publish','POST',owner.token,{}),409)
+  assert.equal((await api(base+'/access-code','GET',owner.token)).code,first.code)
+  assert.equal(await status(base,'GET',googleToken),404)
+  assert.equal(await status('/tournament-access/redeem','POST',opponent.token,{code:first.code}),403)
+  assert.equal(await status(base+'/access-code','GET',googleToken),403)
+  const redemption = await api('/tournament-access/redeem','POST',googleToken,{code:first.code})
+  assert.equal(redemption.id,privateEvent._id)
+  assert.equal((await api(base,'GET',googleToken)).name,'Private code test')
+  await api(base+'/fixtures','GET',googleToken)
+  await api(base+'/standings','GET',googleToken)
+  await api(base+'/bracket','GET',googleToken)
+  await api(base+'/participant-labels','GET',googleToken)
+  await api(base+'/announcements','GET',googleToken)
+  assert.ok((await api('/tournament-access/mine','GET',googleToken)).items.some(item=>item._id===privateEvent._id))
+  await api(base+'/access-code','POST',owner.token,{action:'revoke'})
+  assert.equal(await status(base,'GET',googleToken),404)
+  assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:first.code}),404)
+  await api(base+'/access-code','POST',owner.token,{action:'regenerate'})
+  const second=await api(base+'/access-code','GET',owner.token)
+  assert.notEqual(second.code,first.code)
+  await api('/tournament-access/redeem','POST',googleToken,{code:second.code})
+  assert.equal(await status(base,'GET',googleToken),200)
+  await api(base+'/status','PATCH',owner.token,{status:'suspended'})
+  assert.equal(await status(base,'GET',googleToken),404)
+  assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_generated'}))
+  assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_revoked'}))
+  assert.ok(await database.models.AuditLog.exists({target:privateEvent._id,action:'tournament.code_regenerated'}))
+  const unavailable=second.code=== '9999'?'9998':'9999'
+  assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),404)
+  assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),404)
+  assert.equal(await status('/tournament-access/redeem','POST',googleToken,{code:unavailable}),429)
+  console.log('Access code publication, Google-method redemption, private reads, revocation, regeneration, suspension, audit and lockout verified.')
 
   stage='public profiles and fixture filters'
   const publicProfile=await api('/users/'+playerId+'/profile')

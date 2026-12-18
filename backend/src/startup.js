@@ -26,9 +26,10 @@ import { createCommunicationRoutes, createNoticeWriter } from './realtime/notifi
 import { attachRealtime } from './realtime/sockets.js'
 import { adminModels } from './admin/models.js'
 import { createAdminRoutes } from './admin/routes.js'
+import { accessModels, createAccessCodes } from './competition/access-codes.js'
 
 async function createRoutes(database, config, { configureRealtime, changed }) {
-  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), ...await accessModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
   const auth = await createAuth({ config: config.auth, origin: config.origin, store: await mongoAuthStore(database),
     auditSecurity: async (userId, action) => {
       // Login/logout have already changed the session. An audit outage must not reverse a successful logout.
@@ -37,6 +38,8 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
     },
   })
   configureRealtime({ verifyToken: auth.verifyToken, models })
+  const accessCodes = createAccessCodes({ models, database, secret: config.auth.codeSecret || config.auth.secret, authenticate: auth.authenticate, changed })
+  await accessCodes.backfill()
   const notify = createNoticeWriter(models)
   const storage = mediaProvider({
     selected: config.mediaProvider === 'local' && !config.localMedia ? 'none' : config.mediaProvider,
@@ -56,14 +59,15 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
       if (!user) missing('Player profile')
       respond(res, { id: String(user._id), fullName: user.fullName, avatarUrl: user.avatarUrl })
     })
-    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, authenticate: auth.authenticate, database, notify, changed }))
+    api.use(accessCodes.router)
+    api.use('/tournaments', createTournamentRoutes({ Tournament: models.Tournament, models, accessCodes, authenticate: auth.authenticate, database, notify, changed }))
     api.use('/teams', createTeamRoutes({ connection: database, models, authenticate: auth.authenticate }))
     api.use(createMatchRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))
     api.use(createStandingsRoutes({ models, authenticate: auth.authenticate }))
     api.use(createFixtureRoutes({ database, models, authenticate: auth.authenticate, notify, changed, recalculate: refreshStandings }))
     api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
-    api.use(createAdminRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
+    api.use(createAdminRoutes({ database, models, accessCodes, authenticate: auth.authenticate, notify, changed }))
     api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage }))
   }
 }
