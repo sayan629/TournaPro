@@ -53,3 +53,16 @@ test('production requires a configured MongoDB URI and an HTTPS frontend origin'
   assert.throws(() => readConfig({ NODE_ENV: 'production' }), /MONGODB_URI/)
   assert.throws(() => readConfig({ NODE_ENV: 'production', MONGODB_URI: 'mongodb://127.0.0.1/test', CLIENT_URL: 'http://example.test' }), /CLIENT_URL/)
 })
+
+test('unexpected browser origins are denied before API routes', async t => {
+  const database = Object.assign(new EventEmitter(), { readyState: 1, close: async () => {} })
+  const running = await startServer({ ...readConfig({}), port: 0 }, {
+    connect: async () => database, routes: async () => undefined, log: () => {},
+  })
+  t.after(() => running.close())
+  const response = await fetch('http://127.0.0.1:' + running.server.address().port + '/api/v1', {
+    headers: { Origin: 'https://untrusted.example.test' },
+  })
+  assert.equal(response.status, 403)
+  assert.equal((await response.json()).error.code, 'ORIGIN_FORBIDDEN')
+})

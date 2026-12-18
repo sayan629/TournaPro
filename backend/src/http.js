@@ -21,6 +21,7 @@ export function errorHandler(log) {
       failure = new ApiError(415, 'UNSUPPORTED_ENCODING', 'Request encoding is not supported.')
     }
     if (error.code === 11000) failure = new ApiError(409, 'EMAIL_EXISTS', 'An account already uses this email.')
+    if (['ValidationError', 'CastError'].includes(error.name)) failure = new ApiError(400, 'INVALID_INPUT', 'Request contains invalid data.')
     if (!(failure instanceof ApiError)) {
       const unavailable = ['MongooseServerSelectionError', 'MongoServerSelectionError', 'MongoNetworkError', 'MongoNotConnectedError'].includes(error.name)
       log({ event: 'request_error', requestId: req.id, type: error.name || 'Error' })

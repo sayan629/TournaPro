@@ -1,4 +1,6 @@
 import express from 'express'
+import { rateLimit } from 'express-rate-limit'
+import { ApiError } from '../http.js'
 import { respond } from '../http.js'
 import { forbidden, id, fail, missing, optionalAuth, same } from './validation.js'
 import { canManageTournament, isPublicTournament } from './tournaments.js'
@@ -7,6 +9,10 @@ import { maxImageBytes } from './media-store.js'
 
 export function createMediaRoutes({ models, database, authenticate, storage }) {
   const router = express.Router()
+  const uploadLimit = rateLimit({
+    windowMs: 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+    handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many image uploads.')),
+  })
   const entries = [
     ['/teams/:resourceId/logo', models.Team, 'logoKey', 'logoMedia', { active: true },
       async (user, resource, session) => Boolean(await teamPermission(models, user, resource, session)), () => true],
@@ -27,7 +33,7 @@ export function createMediaRoutes({ models, database, authenticate, storage }) {
       res.set('Cache-Control', 'no-store').type('png').send(content)
     })
 
-    router.put(route, authenticate, express.raw({ type: 'image/png', limit: maxImageBytes }), async (req, res) => {
+    router.put(route, authenticate, uploadLimit, express.raw({ type: 'image/png', limit: maxImageBytes, inflate: false }), async (req, res) => {
       if (!storage || storage.canUpload === false) fail(503, 'STORAGE_UNAVAILABLE', 'Image storage is not configured.')
       if (!req.is('image/png')) fail(415, 'PNG_REQUIRED', 'Use image/png for the request body.')
       const resourceId = id(req.params.resourceId)
@@ -50,6 +56,11 @@ export function createMediaRoutes({ models, database, authenticate, storage }) {
         if (!locked) missing('Resource')
         if (!await canEdit(req.auth.user, locked, session)) forbidden()
         previous = locked[mediaField] || locked[legacyField]
+        if (models.AuditLog) await models.AuditLog.create([{
+          actor: req.auth.user._id, action: 'media.replaced', target: resourceId,
+          targetType: mediaField === 'logoMedia' ? 'team' : mediaField === 'bannerMedia' ? 'tournament' : 'user',
+          metadata: { category: mediaField, provider: hosted ? 'cloudinary' : 'local' },
+        }], { session })
       }).catch(async error => {
         // An unknown commit result may already reference the new asset.
         if (!error.hasErrorLabel?.('UnknownTransactionCommitResult')) await storage.remove(image).catch(() => {})

@@ -9,7 +9,7 @@ import { createTokens } from './tokens.js'
 import { createRecovery } from './recovery.js'
 import { emailField, passwordField, validateBody } from './validation.js'
 
-export async function createAuth({ config, store, clock = Date.now, deliverReset }) {
+export async function createAuth({ config, store, clock = Date.now, deliverReset, auditSecurity = async () => {} }) {
   const router = Router()
   const tokens = createTokens(config, store, clock)
   const recovery = createRecovery({ config, store, clock })
@@ -38,12 +38,14 @@ export async function createAuth({ config, store, clock = Date.now, deliverReset
     if (!user || !matches) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
     if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
     const accessToken = await tokens.issue(user)
+    await auditSecurity(String(user._id), 'auth.login')
     return respond(res, { user: publicUser(user), accessToken, tokenType: 'Bearer', expiresIn: config.expiresIn })
   })
 
   router.get('/me', tokens.authenticate, (req, res) => respond(res, { user: publicUser(req.auth.user) }))
   router.post('/logout', tokens.authenticate, async (req, res) => {
     await store.deleteSession(req.auth.sessionId, String(req.auth.user._id))
+    await auditSecurity(String(req.auth.user._id), 'auth.logout')
     return res.status(204).end()
   })
 

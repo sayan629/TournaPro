@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import express from 'express'
 import helmet from 'helmet'
 import cors from 'cors'
+import { rateLimit } from 'express-rate-limit'
 import { ApiError, errorHandler, respond } from './http.js'
 
 export function createApp({ config, databaseReady, mountRoutes, log = entry => console.log(JSON.stringify(entry)) }) {
@@ -17,8 +18,18 @@ export function createApp({ config, databaseReady, mountRoutes, log = entry => c
     }))
     next()
   })
-  app.use(helmet())
+  app.use(helmet({ strictTransportSecurity: config.mode === 'production' ? undefined : false }))
+  app.use((req, _res, next) => {
+    const origin = req.get('Origin')
+    if (origin && config.origin && origin !== config.origin) return next(new ApiError(403, 'ORIGIN_FORBIDDEN', 'Origin is not permitted.'))
+    next()
+  })
   app.use(cors({ origin: config.origin, allowedHeaders: ['Authorization', 'Content-Type'], exposedHeaders: ['X-Request-ID'] }))
+  app.use(rateLimit({
+    windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false,
+    skip: req => req.path === '/api/v1/health',
+    handler: (_req, _res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many requests. Try again later.')),
+  }))
   app.use(express.json({ limit: '16kb' }))
 
   const api = express.Router()

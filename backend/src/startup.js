@@ -27,8 +27,14 @@ import { adminModels } from './admin/models.js'
 import { createAdminRoutes } from './admin/routes.js'
 
 async function createRoutes(database, config, { configureRealtime, changed }) {
-  const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database) })
   const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
+  const auth = await createAuth({ config: config.auth, store: await mongoAuthStore(database),
+    auditSecurity: async (userId, action) => {
+      // Login/logout have already changed the session. An audit outage must not reverse a successful logout.
+      try { await models.AuditLog.create({ actor: userId, target: userId, targetType: 'user', action }) }
+      catch { console.error(JSON.stringify({ event: 'security_audit_write_failed', action })) }
+    },
+  })
   configureRealtime({ verifyToken: auth.verifyToken, models })
   const notify = createNoticeWriter(models)
   const storage = mediaProvider({

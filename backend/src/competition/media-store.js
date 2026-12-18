@@ -4,6 +4,18 @@ import { resolve } from 'node:path'
 import { fail, invalid } from './validation.js'
 
 const signature = Buffer.from('89504e470d0a1a0a', 'hex')
+const crcTable = Array.from({ length: 256 }, (_, index) => {
+  let crc = index
+  for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1
+  return crc >>> 0
+})
+
+function crc32(bytes) {
+  let crc = 0xffffffff
+  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff]
+  return (crc ^ 0xffffffff) >>> 0
+}
+
 export const maxImageBytes = 1024 * 1024
 export function validatePng(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length > maxImageBytes || bytes.length < 45 ||
@@ -17,7 +29,9 @@ export function validatePng(bytes) {
     const size = bytes.readUInt32BE(offset)
     const type = bytes.toString('ascii', offset + 4, offset + 8)
     const end = offset + 12 + size
-    if (end > bytes.length || !/^[A-Za-z]{4}$/.test(type)) break
+    if (end > bytes.length || !/^[A-Za-z]{4}$/.test(type) ||
+        crc32(bytes.subarray(offset + 4, end - 4)) !== bytes.readUInt32BE(end - 4) ||
+        (type === 'IHDR' && offset !== 8)) break
     if (type === 'IDAT' && size) seenData = true
     if (type === 'IEND' && !size && end === bytes.length && seenData) return
     offset = end

@@ -6,7 +6,7 @@ import { createCloudinaryMedia, mediaProvider } from '../src/competition/cloudin
 import { createMediaRoutes } from '../src/competition/media.js'
 import { createApp } from '../src/app.js'
 
-const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7X8AAAAASUVORK5CYII=', 'base64')
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGOUj9vyn4GBgYEJRIAwACCjAjQeRD+sAAAAAElFTkSuQmCC', 'base64')
 
 test('Cloudinary adapter requests unique authenticated assets and safely deletes by public ID', async () => {
   const destroyed = []

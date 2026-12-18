@@ -7,7 +7,7 @@ import { createLocalMedia, validatePng } from '../src/competition/media-store.js
 import { readConfig } from '../src/config.js'
 
 test('local storage accepts a PNG and rejects oversized dimensions or incomplete data', async t => {
-  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/7X8AAAAASUVORK5CYII=', 'base64')
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGOUj9vyn4GBgYEJRIAwACCjAjQeRD+sAAAAAElFTkSuQmCC', 'base64')
   const root = await mkdtemp(join(tmpdir(), 'tournapro-media-'))
   t.after(() => rm(root, { recursive: true }))
   const storage = createLocalMedia(root)
@@ -25,4 +25,10 @@ test('local media stays disabled with Atlas or a non-loopback listener', () => {
   assert.equal(readConfig({ LOCAL_MEDIA: 'true' }).localMedia, true)
   assert.equal(readConfig({ LOCAL_MEDIA: 'true', MONGODB_URI: 'mongodb+srv://example.mongodb.net/test' }).localMedia, false)
   assert.equal(readConfig({ LOCAL_MEDIA: 'true', HOST: '0.0.0.0' }).localMedia, false)
+})
+
+test('PNG validation rejects a corrupt chunk checksum', () => {
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGOUj9vyn4GBgYEJRIAwACCjAjQeRD+sAAAAAElFTkSuQmCC', 'base64')
+  pixel[45] ^= 1
+  assert.throws(() => validatePng(pixel), /malformed/)
 })
