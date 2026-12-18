@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { tournamentFields } from '../src/competition/tournament-rules.js'
 import { registrationInput } from '../src/competition/registrations.js'
 import { generatePlan } from '../src/matches/fixture-plan.js'
-import { balanceColors, swissRound } from '../src/matches/chess-pairing.js'
+import { balanceColors, swissRound, swapChessPairings } from '../src/matches/chess-pairing.js'
 import { evaluateScore } from '../src/matches/scoring.js'
 import { rank } from '../src/matches/standings.js'
 import { progressChess } from '../src/matches/chess-progression.js'
@@ -61,6 +61,13 @@ test('standings calculate Buchholz and Sonneborn-Berger from opponents, excludin
   assert.equal(b.metrics.buchholz, 2.5)
   assert.equal(b.metrics.sonnebornBerger, 0.75)
   assert.equal(rows.find(row => row.participant === 'c').points, 1.5)
+})
+test('manual pairing swaps preserve unique players and reject repeats and scheduled matches', () => {
+  const first = { key: 'a', round: 2, status: 'scheduled', sides: ['a','b'] }
+  const second = { key: 'b', round: 2, status: 'scheduled', sides: ['c','d'] }
+  assert.deepEqual(swapChessPairings(first, second, 0, 1, []), [['d','b'],['c','a']])
+  assert.throws(() => swapChessPairings(first, second, 0, 1, [{ sides: ['d','b'] }]))
+  assert.throws(() => swapChessPairings(first, { ...second, scheduledAt: new Date() }, 0, 1, []))
 })
 test('Swiss progression creates one next round and sets champion after the final round', async () => {
   const matches = [completed(['a','b'], 'white'), completed(['c','d'], 'white')]

@@ -1,4 +1,4 @@
-import { invalid } from '../competition/validation.js'
+import { choice, conflict, invalid } from '../competition/validation.js'
 
 // Sides are always [White, Black]. A null second side denotes a Swiss bye.
 export function balanceColors(matches) {
@@ -54,4 +54,19 @@ export function swissRound(ranked, previous, round) {
     }))
   }
   invalid('No valid Swiss pairing remains without a rematch or repeated bye. Reduce the number of rounds.')
+}
+
+export function swapChessPairings(first, second, side, otherSide, previous) {
+  choice(side, [0, 1], 'side')
+  choice(otherSide, [0, 1], 'other side')
+  if (first.key === second.key || first.round !== second.round ||
+      [first, second].some(match => match.status !== 'scheduled' || match.scheduledAt ||
+        match.sides.length !== 2 || !match.sides.every(Boolean))) conflict('Choose two unscheduled matches in the same round.')
+  const a = first.sides.map(String), b = second.sides.map(String)
+  if (new Set([...a, ...b]).size !== 4) conflict('Players must be distinct.')
+  ;[a[side], b[otherSide]] = [b[otherSide], a[side]]
+  const pairs = new Set(previous.filter(match => match.sides.length === 2 && match.sides.every(Boolean))
+    .map(match => match.sides.map(String).sort().join(':')))
+  if ([a, b].some(pair => pairs.has([...pair].sort().join(':')))) conflict('This pairing would repeat an earlier opponent.')
+  return [a, b]
 }

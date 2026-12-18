@@ -5,7 +5,7 @@ import { canManageTournament, isPublicTournament } from '../competition/tourname
 import { isoTime } from '../competition/tournament-rules.js'
 import { generatePlan } from './fixture-plan.js'
 import { hasCodeAccess } from '../competition/access-codes.js'
-import { balanceColors, swissRound } from './chess-pairing.js'
+import { balanceColors, swapChessPairings, swissRound } from './chess-pairing.js'
 
 export async function visibleEvent(models, tournament, user) {
   const event = await models.Tournament.findById(tournament).lean()
@@ -165,6 +165,35 @@ export function createFixtureRoutes({ database, models, authenticate, changed = 
     })
     await changed(update)
     respond(res, match)
+  })
+
+  router.patch('/matches/:matchId/chess-pairing', authenticate, async (req, res) => {
+    const body = object(req.body, ['otherMatchId', 'side', 'otherSide'])
+    const matchId = id(req.params.matchId), otherId = id(body.otherMatchId)
+    let update
+    const result = await database.transaction(async session => {
+      const first = await Match.findById(matchId).session(session)
+      if (!first) missing('Match')
+      const event = await lockEvent(models, first.tournament, req.auth.user, session)
+      if (event.sport !== 'Chess' || event.format === 'round_robin' ||
+          (event.format === 'single_elimination' && first.round !== 1)) conflict('Pairing changes are available for Swiss rounds and the opening knockout round.')
+      const second = await Match.findOne({ _id: otherId, tournament: event._id }).session(session)
+      if (!second) missing('Match')
+      const previous = event.format === 'swiss' ?
+        await Match.find({ tournament: event._id, round: { $lt: first.round } }).session(session).lean() : []
+      const sides = swapChessPairings(first, second, body.side, body.otherSide, previous)
+      const before = [[...first.sides], [...second.sides]]
+      first.sides = sides[0]; second.sides = sides[1]
+      await first.save({ session }); await second.save({ session })
+      await MatchAudit.create([first, second].map((match, index) => ({
+        match: match._id, actor: uid(req), action: 'pairing_changed', before: before[index], after: sides[index],
+      })), { session })
+      update = { type: 'fixtures.published', tournament: String(event._id) }
+      update.recipients = await notify(update, session)
+      return first
+    })
+    await changed(update)
+    respond(res, result)
   })
   return router
 }
