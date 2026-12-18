@@ -43,6 +43,17 @@ export async function createAuth({ config, store, clock = Date.now, deliverReset
   })
 
   router.get('/me', tokens.authenticate, (req, res) => respond(res, { user: publicUser(req.auth.user) }))
+  router.patch('/me', tokens.authenticate, validateBody(
+    body('fullName').optional().isString().bail().trim().isLength({ min: 2, max: 100 }),
+    body('location').optional().isString().bail().trim().isLength({ max: 100 }),
+    body('bio').optional().isString().bail().trim().isLength({ max: 300 }),
+    body('updates').optional().custom(value => typeof value === 'boolean')
+  ), async (req, res) => {
+    if (!Object.keys(req.validated).length) throw new ApiError(400, 'INVALID_INPUT', 'No profile changes supplied.')
+    const user = await store.updateProfile(String(req.auth.user._id), req.validated)
+    if (!user) throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
+    respond(res, { user: publicUser(user) })
+  })
   router.post('/logout', tokens.authenticate, async (req, res) => {
     await store.deleteSession(req.auth.sessionId, String(req.auth.user._id))
     await auditSecurity(String(req.auth.user._id), 'auth.logout')

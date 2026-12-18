@@ -18,4 +18,3 @@ export function useResource(path, token, refresh = 0) {
   }, [path, token, version, refresh])
   return { ...(state.key === [path, token, version, refresh].join("|") ? state : { loading: true }), reload }
 }
-

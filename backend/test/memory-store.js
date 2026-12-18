@@ -13,6 +13,7 @@ export function memoryAuthStore() {
       return user
     },
     async findByEmail(email) { return [...users.values()].find(user => user.email === email) },
+    async updateProfile(id, fields) { const user = users.get(id); return user?.status === 'active' ? Object.assign(user, fields) : null },
     async findUser(id) { return users.get(id) },
     async setResetToken(email, hash, expiresAt) {
       const user = [...users.values()].find(entry => entry.email === email && entry.status === 'active')

@@ -13,6 +13,9 @@ const userSchema = new Schema({
   avatarKey: String,
   avatarMedia: imageSchema,
   status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
+  location: { type: String, trim: true, maxlength: 100, default: '' },
+  bio: { type: String, trim: true, maxlength: 300, default: '' },
+  updates: { type: Boolean, default: true },
   emailVerified: { type: Boolean, default: false },
   sessionVersion: { type: Number, default: 0, min: 0, select: false },
   resetTokenHash: { type: String, select: false },
@@ -53,6 +56,7 @@ export async function mongoAuthStore(connection) {
   return {
     createUser: fields => User.create(fields),
     findByEmail: email => User.findOne({ email }).select('+passwordHash +sessionVersion').lean(),
+    updateProfile: (id, fields) => User.findOneAndUpdate({ _id: id, status: 'active' }, { $set: fields }, { returnDocument: 'after', runValidators: true }).lean(),
     findUser: id => User.findById(id).select('+sessionVersion').lean(),
     createSession: (id, userId, expiresAt) => Session.create({ _id: id, userId, expiresAt }),
     hasSession: async (id, userId, now) => Boolean(await Session.exists({ _id: id, userId, expiresAt: { $gt: now } })),
@@ -78,7 +82,7 @@ export async function mongoAuthStore(connection) {
 export function publicUser(user) {
   return {
     id: String(user._id), fullName: user.fullName, email: user.email, role: user.role,
-    avatarUrl: user.avatarUrl, status: user.status, emailVerified: user.emailVerified,
+    avatarUrl: user.avatarUrl, location: user.location || '', bio: user.bio || '', updates: user.updates ?? true, status: user.status, emailVerified: user.emailVerified,
     createdAt: user.createdAt, updatedAt: user.updatedAt,
   }
 }

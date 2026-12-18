@@ -159,3 +159,16 @@ test('reset tokens expire at the configured deadline and the development CLI rej
   assert.equal(isLocalResetDatabase('mongodb+srv://example.test/tournapro'), false)
   assert.equal(isLocalResetDatabase('mongodb://localhost:27017/tournapro?replicaSet=other'), false)
 })
+
+test('profile updates are authenticated and reject role changes', async t => {
+  const { call } = await harness(t)
+  const email = 'profile@example.test'
+  await call('/auth/register', { body: { fullName: 'Example Player', email, password } })
+  const token = (await call('/auth/login', { body: { email, password } })).result.data.accessToken
+  assert.equal((await call('/auth/me', { method: 'PATCH', body: { bio: 'Hello' } })).status, 401)
+  assert.equal((await call('/auth/me', { method: 'PATCH', token, body: { role: 'admin' } })).status, 400)
+  const saved = await call('/auth/me', { method: 'PATCH', token, body: { fullName: 'Updated Player', location: 'Pune', bio: 'Hello', updates: false } })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.result.data.user.updates, false)
+  assert.equal((await call('/auth/me', { token })).result.data.user.fullName, 'Updated Player')
+})

@@ -6,6 +6,7 @@ import { PublicLayout } from '../discovery/PublicLayout'
 import { LiveLanding, LiveDiscovery, LiveTournament } from './discovery'
 import { Card, Feedback, Loader } from '../components'
 import { request } from '../api'
+import { LiveProfileEdit, LiveSettings } from './profile'
 
 function Pending() {
   return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
@@ -29,6 +30,8 @@ export default function LiveApp() {
       <Route path="/reset-password" element={<AuthScreen key="reset" live mode="reset" onReset={(token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password } })} />} />
       <Route element={user ? <AccountLayout user={user} signOut={signOut} live /> : <Navigate to="/login" replace />}>
         <Route path="/profile" element={user && <Profile user={user} />} />
+        <Route path="/profile/edit" element={user && <LiveProfileEdit session={session} />} />
+        <Route path="/settings" element={user && <LiveSettings session={session} />} />
         <Route path="*" element={<Pending />} />
       </Route>
     </Routes>
