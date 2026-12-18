@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { fileURLToPath } from 'node:url'
 import mongoose from 'mongoose'
 import { readConfig, readAuthConfig } from '../src/config.js'
 import { startServer } from '../src/startup.js'
@@ -8,8 +11,19 @@ import { createTokens } from '../src/tokens.js'
 import { googleAccount } from '../src/google-auth.js'
 
 if (process.env.TOURNAPRO_LIVE_VERIFY !== 'isolated-collections') throw new Error('Explicit isolated verification required.')
+// Separate test servers keep each batch within the normal per-IP code limit.
+if (!process.argv.slice(2).some(arg => arg.startsWith('--batch=') || arg.startsWith('--sport=') || arg === '--public-only')) {
+  for (const batch of [1, 2]) {
+    const child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), '--batch=' + batch], { stdio: 'inherit' })
+    const [code] = await once(child, 'exit')
+    if (code !== 0) process.exit(code || 1)
+  }
+  process.exit(0)
+}
 const prefix = 'tp_verify_' + randomUUID().replaceAll('-', '') + '_'
 const config = { ...readConfig(), auth: readAuthConfig(), port: 0, host: '127.0.0.1' }
+// Isolated test sessions must survive normal API rate-limit waits.
+config.auth.expiresIn = 3600
 let database, running
 try {
   running = await startServer(config, { connect: async uri => {
@@ -59,8 +73,10 @@ try {
     return call(path, 'POST', ownerToken, { action: 'complete' })
   }
   const selectedSport = process.argv.find(arg => arg.startsWith('--sport='))?.slice(8)
+  const batch = process.argv.find(arg => arg.startsWith('--batch='))?.slice(8)
   for (const [index, [sport, entryType, settings, score]] of (process.argv.includes('--public-only') ? [] : cases).entries()) {
     if (selectedSport && sport !== selectedSport) continue
+    if (batch === '1' && index >= 3 || batch === '2' && index < 3) continue
     const group = managers.slice(index < 3 ? 0 : 4, index < 3 ? 4 : 8)
     const event = await call('/tournaments', 'POST', ownerToken, {
       name: 'Audit ' + sport, slug: 'audit-' + sport.toLowerCase(), sport, entryType,
@@ -109,6 +125,7 @@ try {
     await call(path + '/statistics', 'GET', group[0].token, undefined, 404)
     console.log(sport + ': private registration, approval, group standings, knockout advancement, results and statistics verified.')
   }
+  if (batch !== '1') {
   const publicEvent = await call('/tournaments', 'POST', ownerToken, {
     name: 'Public audit', slug: 'public-audit', sport: 'Badminton', entryType: 'individual',
     format: 'round_robin', visibility: 'public', capacity: 2, opens: date(-60000), closes: date(3600000),
@@ -129,6 +146,7 @@ try {
   assert.equal((await call(publicPath + '/statistics')).completed, 1)
   await call('/matches/' + publicMatch._id + '/actions', 'POST', undefined, { action: 'start' }, 401)
   console.log('Public spectator results and read-only permissions verified.')
+  }
   console.log('Isolated journeys passed. Google consent was not simulated as a real OAuth exchange.')
 } catch (error) {
   console.error('Final isolated audit failed:', error.name, String(error.message).split('\n')[0].replace(/mongodb(?:\+srv)?:\/\/\S+/g, '[redacted]'))

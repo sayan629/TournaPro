@@ -43,4 +43,6 @@ Frontend lint, backend syntax checks, production build, 38 frontend tests and 59
 
 The verification runners create uniquely prefixed collections and remove only those collections afterward. Google-method test sessions exercise application authorization and do not replace interactive Google consent. No production tournament was created. The production database had zero published public tournaments when checked.
 
+The final-audit runner runs two isolated batches to respect the normal code-attempt limits. The complete command passed with exit code 0. The test-only sessions last one hour to accommodate rate-limit waits.
+
 The local OAuth start and health endpoints were checked during this audit. The real sign-in evidence is from the earlier successful local sign-in recorded in the security audit. Email delivery remains unconfigured. Public hosting and a production OAuth domain remain unconfigured pending approval.
