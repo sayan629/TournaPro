@@ -59,7 +59,7 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
           setServerMessage(result.message)
           setSent(true)
         } else {
-          await onSignIn({ email: value('email'), name: value('name'), password }, registration)
+          await onSignIn({ email: value('email'), name: value('name'), password, ...(registration && { role: role === 'manager' ? 'team_manager' : role }) }, registration)
           const slug = state?.registrationSlug
           navigate(typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug) ? '/tournaments/' + slug + '/register' : '/dashboard')
         }
@@ -109,7 +109,17 @@ export function AuthScreen({ mode, onSignIn, onRequestReset, onReset, live = fal
             <p>{live && mode === 'forgot' ? 'Request a password reset for your account.' : live && reset ? 'Enter your reset token and choose a new password.' : description}</p>
           </div>
           {!live && (login || registration) && <div className="demo-note">Demo only. Use fictional account details.</div>}
-          {live && (login || registration) && <><GoogleSignIn /><p className="auth-footer">{login ? 'Or use your existing email and password' : 'Or register with email and password'}</p></>}
+          {live && registration && <div>
+            <label className="field">Account type
+            <select aria-describedby="account-type-help" value={role} onChange={event => setRole(event.target.value)}>
+              <option value="player">Player / Participant</option>
+              <option value="manager">Team Manager</option>
+              <option value="organizer">Tournament Organizer</option>
+            </select>
+            </label>
+            <small id="account-type-help">Choose how you want to use TournaPro. Administrators are assigned separately.</small>
+          </div>}
+          {live && (login || registration) && <><GoogleSignIn registrationRole={registration ? (role === 'manager' ? 'team_manager' : role) : undefined} /><p className="auth-footer">{login ? 'Or use your existing email and password' : 'Or register with email and password'}</p></>}
           {sent ? (
             <div className="account-confirmation">
               <Feedback>{live ? serverMessage : reset ? 'Demo password reset complete.' : 'Demo reset request complete. No email was sent.'}</Feedback>

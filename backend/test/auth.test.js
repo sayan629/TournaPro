@@ -61,6 +61,22 @@ test('registration accepts six-character passwords and rejects shorter passwords
   assert.equal((await call('/auth/login', { body: { email: body.email, password: 'Abc123' } })).status, 200)
 })
 
+test('registration permits team managers and organizers but never administrators', async t => {
+  const { call } = await harness(t)
+  for (const role of ['team_manager', 'organizer']) {
+    const body = { fullName: 'Example User', email: role + '@example.test', password, role }
+    const registered = await call('/auth/register', { body })
+    assert.equal(registered.status, 201)
+    assert.equal(registered.result.data.user.role, role)
+    const login = await call('/auth/login', { body: { email: body.email, password } })
+    assert.equal((await call('/auth/me', { token: login.result.data.accessToken })).result.data.user.role, role)
+    assert.equal((await call('/test-role', { token: login.result.data.accessToken })).status, 403)
+  }
+  for (const role of ['admin', 'guest', ['organizer'], null]) {
+    assert.equal((await call('/auth/register', { body: { fullName: 'Example User', email: 'invalid@example.test', password, role } })).status, 400)
+  }
+})
+
 test('login, /me, server-side roles, and per-session logout', async t => {
   const { call, store } = await harness(t)
   await call('/auth/register', { body: { fullName: 'Example Player', email: 'player@example.test', password } })

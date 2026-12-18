@@ -18,6 +18,19 @@ test('Google registration and returning sign-in preserve role and identity', asy
   await assert.rejects(googleAccount(store, { ...claims, email_verified: false }), /could not be verified/)
 })
 
+test('Google registration permits public roles without changing existing accounts or granting admin', async () => {
+  for (const role of ['team_manager', 'organizer', 'admin']) {
+    const store = memoryAuthStore()
+    const user = await googleAccount(store, claims, undefined, role)
+    assert.equal(user.role, role === 'admin' ? 'player' : role)
+    assert.equal((await googleAccount(store, claims, undefined, 'player')).role, user.role)
+  }
+  const provider = googleProvider({ secret: 'temporary-test-secret-that-is-at-least-32-bytes', google: { clientId: 'test-client', clientSecret: 'test-secret' } }, 'http://localhost:5173')
+  const flow = provider.start('organizer')
+  assert.equal(jwt.decode(flow.proof).role, 'organizer')
+  assert.throws(() => provider.start('admin'), /valid account type/)
+})
+
 test('existing privileged account requires its own authenticated session to link', async () => {
   const store = memoryAuthStore()
   const legacy = await store.createUser({ email: claims.email, fullName: 'Existing Admin' })

@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { request } from '../api'
 import { Button, Card, Feedback } from '../components'
 
-export function GoogleSignIn({ linking = false }) {
+export function GoogleSignIn({ linking = false, registrationRole }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function start() {
     setBusy(true)
     setError('')
     try {
-      const { url } = await request('/auth/google/start')
+      const { url } = await request('/auth/google/start' + (registrationRole ? '?role=' + encodeURIComponent(registrationRole) : ''))
       sessionStorage.setItem('tournapro.googleLink', linking ? 'true' : 'false')
       window.location.assign(url)
     } catch (error) { setError(error.message); setBusy(false) }

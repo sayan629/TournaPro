@@ -38,6 +38,8 @@ test('live registration accepts six characters and rejects five', async () => {
   render(<MemoryRouter initialEntries={['/register']}><Routes><Route path="/register" element={<AuthScreen live mode="register" onSignIn={onSignIn} />} /><Route path="/dashboard" element={<h1>Dashboard</h1>} /></Routes></MemoryRouter>)
   fill('Full name', 'Taylor Lee')
   fill('Email address', 'taylor@example.test')
+  expect(screen.queryByRole('option', { name: 'Platform Administrator' })).toBeNull()
+  fill('Account type', 'organizer')
   fill('Password', 'Abc12')
   fill('Confirm password', 'Abc12')
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -47,7 +49,7 @@ test('live registration accepts six characters and rejects five', async () => {
   fill('Confirm password', 'Abc123')
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
   await screen.findByRole('heading', { name: 'Dashboard' })
-  expect(onSignIn).toHaveBeenCalledWith({ email: 'taylor@example.test', name: 'Taylor Lee', password: 'Abc123' }, true)
+  expect(onSignIn).toHaveBeenCalledWith({ email: 'taylor@example.test', name: 'Taylor Lee', password: 'Abc123', role: 'organizer' }, true)
 })
 test('recovery preview explicitly confirms that no email was sent', () => {
   open('/forgot-password')

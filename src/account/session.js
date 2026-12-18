@@ -45,8 +45,8 @@ export function useSession() {
     } catch { /* The backend validates malformed credentials during restoration. */ }
   }, [token])
 
-  async function signIn({ email, password, name }, registration) {
-    if (registration) await request('/auth/register', { method: 'POST', body: { email, password, fullName: name } })
+  async function signIn({ email, password, name, role }, registration) {
+    if (registration) await request('/auth/register', { method: 'POST', body: { email, password, fullName: name, role } })
     const result = await request('/auth/login', { method: 'POST', body: { email, password } })
     sessionStorage.setItem(sessionKey, result.accessToken)
     setUser(accountView(result.user))

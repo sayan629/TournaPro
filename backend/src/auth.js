@@ -4,7 +4,7 @@ import { body } from 'express-validator'
 import { rateLimit } from 'express-rate-limit'
 import bcrypt from 'bcrypt'
 import { ApiError, respond } from './http.js'
-import { publicUser } from './auth-models.js'
+import { publicUser, registrationRoles } from './auth-models.js'
 import { createTokens } from './tokens.js'
 import { createRecovery } from './recovery.js'
 import { emailField, passwordField, validateBody } from './validation.js'
@@ -22,9 +22,11 @@ export async function createAuth({ config, store, origin, google = googleProvide
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next() })
 
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: origin?.startsWith('https:'), path: '/api/v1/auth/google' }
-  router.get('/google/start', throttle, (_req, res) => {
+  router.get('/google/start', throttle, (req, res) => {
     if (!google) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is awaiting configuration.')
-    const flow = google.start()
+    const role = req.query.role ?? 'player'
+    if (!registrationRoles.includes(role)) throw new ApiError(400, 'INVALID_ROLE', 'Choose a valid account type.')
+    const flow = google.start(role)
     res.cookie('tp_google', flow.proof, { ...cookieOptions, maxAge: 600000 })
     respond(res, { url: flow.url })
   })
@@ -34,8 +36,8 @@ export async function createAuth({ config, store, origin, google = googleProvide
     res.clearCookie('tp_google', cookieOptions)
     const bearer = /^Bearer ([A-Za-z0-9._-]+)$/i.exec(req.get('authorization') || '')?.[1]
     const linkingUser = bearer ? (await tokens.verify(bearer)).user : undefined
-    const claims = await google.verify({ ...req.validated, proof })
-    const user = await googleAccount(store, claims, linkingUser)
+    const { claims, role } = await google.verify({ ...req.validated, proof })
+    const user = await googleAccount(store, claims, linkingUser, role)
     if (user.status !== 'active') throw new ApiError(403, 'INACTIVE_ACCOUNT', 'This account is unavailable.')
     const accessToken = await tokens.issue(user, 'google')
     await auditSecurity(String(user._id), 'auth.google')
@@ -45,11 +47,11 @@ export async function createAuth({ config, store, origin, google = googleProvide
   router.post('/register', throttle, validateBody(
     body('fullName').isString().withMessage('Full name is required.').bail().trim()
       .isLength({ min: 2, max: 100 }).withMessage('Full name must contain 2 to 100 characters.'),
-    emailField(), passwordField(6)
+    emailField(), passwordField(6), body('role').optional().isString().bail().isIn(registrationRoles).withMessage('Choose a valid account type.')
   ), async (req, res) => {
-    const { fullName, email, password } = req.validated
+    const { fullName, email, password, role = 'player' } = req.validated
     const passwordHash = await bcrypt.hash(password, config.bcryptRounds)
-    const user = await store.createUser({ fullName, email, passwordHash })
+    const user = await store.createUser({ fullName, email, passwordHash, role })
     return respond(res, { user: publicUser(user) }, 201)
   })
 

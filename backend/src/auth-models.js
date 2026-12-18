@@ -4,6 +4,7 @@ import { avatarForUser } from './competition/google-avatar.js'
 
 const { Schema } = mongoose
 export const roles = ['player', 'team_manager', 'organizer', 'admin']
+export const registrationRoles = ['player', 'team_manager', 'organizer']
 
 const userSchema = new Schema({
   fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
