@@ -74,6 +74,8 @@
 .account-sidebar-footer .sidebar-avatar { width: 42px; height: 42px; font-size: 15px; }
 .account-sidebar-footer .button { margin-top: 12px; }
 .account-content > header { height: 64px; background: var(--color-background); padding-inline: 24px; }
+.account-header-start { display: flex; align-items: center; gap: 14px; }
+.account-theme .account-sidebar-toggle { display: none; gap: 9px; width: auto; white-space: nowrap; }
 .account-content { min-width: 0; }
 .account-content > main { padding: 24px; max-width: 1280px; }
 .account-content .public-wrap { max-width: none; padding-inline: 0; margin-inline: 0; }
@@ -98,6 +100,11 @@
   .account-sidebar { position: sticky; top: 0; height: 100dvh; align-self: start; }
   .account-sidebar nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .account-sidebar .account-brand { flex-shrink: 0; }
+  .account-workspace.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .account-workspace.sidebar-collapsed .account-sidebar { display: none; }
+  .account-workspace.sidebar-collapsed .account-content > main { max-width: none; }
+  .account-theme .account-sidebar-toggle { display: inline-flex; }
+  .account-content > header { position: sticky; top: 0; z-index: 5; }
 }
 @media (max-width: 700px) {
   .account-workspace { display: block; }

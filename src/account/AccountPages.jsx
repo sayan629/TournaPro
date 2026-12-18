@@ -7,14 +7,20 @@ import { Avatar } from './Avatar'
 export function AccountLayout({ user, signOut, live }) {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem('tournapro.sidebarCollapsed') === 'true')
   const { pathname } = useLocation()
   useEffect(() => { document.scrollingElement?.scrollTo?.(0, 0) }, [pathname])
+  function toggleSidebar() {
+    const next = !collapsed
+    setCollapsed(next)
+    sessionStorage.setItem('tournapro.sidebarCollapsed', String(next))
+  }
   return (
-    <div className="account-theme account-workspace">
+    <div className={`account-theme account-workspace${collapsed ? ' sidebar-collapsed' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
       <div className="account-mobile">
         <Link to="/">TournaPro</Link>
-        <Button secondary aria-expanded={menu} aria-controls="account-nav" onClick={() => setMenu(!menu)}>Menu</Button>
+        <Button secondary aria-expanded={menu} aria-controls="account-nav" onClick={() => setMenu(!menu)}>{menu ? 'Close menu' : 'Menu'}</Button>
       </div>
       <aside id="account-nav" className={menu ? 'account-sidebar is-open' : 'account-sidebar'}>
         <Link className="account-brand" to="/"><img src="/logo.png" alt="" width="48" height="32" /> TournaPro</Link>
@@ -42,7 +48,15 @@ export function AccountLayout({ user, signOut, live }) {
         </div>
       </aside>
       <div className="account-content">
-        <header><span>{roles[user.role]}</span>{!live && <Badge>DEMO SESSION</Badge>}</header>
+        <header>
+          <div className="account-header-start">
+            <button className="button secondary account-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="account-nav" onClick={toggleSidebar}>
+              <span aria-hidden="true">☰</span>{collapsed ? 'Show sidebar' : 'Hide sidebar'}
+            </button>
+            <span>{roles[user.role]}</span>
+          </div>
+          {!live && <Badge>DEMO SESSION</Badge>}
+        </header>
         <main id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>
