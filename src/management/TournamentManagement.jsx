@@ -32,16 +32,19 @@ function TournamentConfig({ event }) {
   </dl>
 }
 
-export function TournamentWizard({ user, events, saveEvent }) {
+export function TournamentWizard({ user, events, saveEvent, live = false }) {
   const { slug } = useParams()
   const event = events.find(item => item.slug === slug && item.owner === emailKey(user.email))
   if (slug && event?.status !== 'Draft') return <Unavailable />
-  return <Wizard key={slug || 'new'} event={event} user={user} saveEvent={saveEvent} />
+  return <Wizard key={slug || 'new'} event={event} user={user} saveEvent={saveEvent} live={live} />
 }
 
-function Wizard({ event, user, saveEvent }) {
+function Wizard({ event, user, saveEvent, live }) {
   const navigate = useNavigate()
-  const [draft, setDraft] = useState(event || draftDefaults)
+  const [draft, setDraft] = useState(() => event || (live ? {
+    ...draftDefaults, ...Object.fromEntries(['opens','closes','start','end'].map((key, i) => [key, new Date(Date.now() + (i + 1) * 86400000).toISOString().slice(0, 10)])),
+  } : draftDefaults))
+  const [busy, setBusy] = useState(false)
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const set = key => value => setDraft(current => ({ ...current, [key]: value }))
@@ -56,7 +59,7 @@ function Wizard({ event, user, saveEvent }) {
     setDraft(current => ({ ...current, sport, entryType: sportSettings[sport].types[0], minRoster: sport === 'Cricket' ? 11 : 2, config: configDefaults(sport) }))
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const issue = configurationIssue(draft, step)
     if (issue) { setError(issue); return }
@@ -64,11 +67,16 @@ function Wizard({ event, user, saveEvent }) {
     if (step < steps.length - 1) { setStep(step + 1); return }
     const action = event.nativeEvent.submitter?.value
     const slug = draft.slug || (draft.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tournament') + '-' + crypto.randomUUID().slice(0, 8)
-    saveEvent({
+    const payload = {
       ...draft, slug, name: draft.name.trim(), description: draft.description.trim(), venue: draft.venue.trim(), location: draft.location.trim(),
       owner: emailKey(user.email), organizer: user.name, updated: new Date().toISOString().slice(0, 10),
       status: action === 'publish' ? publishStatus(draft) : 'Draft',
-    })
+    }
+    if (live) {
+      setBusy(true)
+      try { await saveEvent(payload, action) }
+      catch (error) { setError(error.message); setBusy(false); return }
+    } else saveEvent(payload)
     navigate('/organizer/tournaments/' + slug)
   }
 
@@ -119,8 +127,8 @@ function Wizard({ event, user, saveEvent }) {
         <div className="account-actions management-divider">
           {step > 0 && <Button type="button" secondary onClick={() => { setStep(step - 1); setError('') }}>Back</Button>}
           {step < 4 ? <Button type="submit">Continue</Button> : <>
-            <Button type="submit" value="draft" secondary>Save draft</Button>
-            <Button type="submit" value="publish">Publish tournament</Button>
+            <Button disabled={busy} type="submit" value="draft" secondary>Save draft</Button>
+            <Button disabled={busy} type="submit" value="publish">Publish tournament</Button>
           </>}
         </div>
       </form>

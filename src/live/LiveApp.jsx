@@ -8,6 +8,7 @@ import { Card, Feedback, Loader } from '../components'
 import { request } from '../api'
 import { LiveProfileEdit, LiveSettings } from './profile'
 import { LiveTeams, LiveTeamEditor, LiveTeamDetails } from './teams'
+import { LiveOrganizer, LiveWizard, LiveManaged, LiveRegister, LiveRegistrations } from './tournaments'
 
 function Pending() {
   return <div className="account-page"><Card><h1>Integration in progress</h1><p>This workspace is being connected to the backend.</p></Card></div>
@@ -34,6 +35,13 @@ export default function LiveApp() {
         <Route path="/teams/new" element={user && ["manager","admin"].includes(user.role) ? <LiveTeamEditor session={session} /> : <Navigate to="/dashboard" replace />} />
         <Route path="/teams/:id" element={user && <LiveTeamDetails session={session} />} />
         <Route path="/teams/:id/edit" element={user && <LiveTeamEditor session={session} />} />
+        <Route path="/registrations" element={user && <LiveRegistrations session={session} />} />
+        <Route path="/tournaments/:slug/register" element={user && <LiveRegister session={session} />} />
+        <Route path="/organizer" element={user?.role === 'organizer' ? <LiveOrganizer session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/organizer/tournaments/new" element={user?.role === 'organizer' ? <LiveWizard session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/organizer/tournaments/:slug/edit" element={user?.role === 'organizer' ? <LiveWizard session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/organizer/tournaments/:slug" element={user?.role === 'organizer' ? <LiveManaged session={session} /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/organizer/tournaments/:slug/registrations" element={user?.role === 'organizer' ? <LiveRegistrations review session={session} /> : <Navigate to="/dashboard" replace />} />
         <Route path="/profile" element={user && <Profile user={user} />} />
         <Route path="/profile/edit" element={user && <LiveProfileEdit session={session} />} />
         <Route path="/settings" element={user && <LiveSettings session={session} />} />
