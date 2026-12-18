@@ -19,9 +19,14 @@ export function readConfig(env = process.env) {
   } catch {
     throw new Error('CLIENT_URL must be a frontend origin (HTTPS in production)')
   }
+  const mediaProvider = env.MEDIA_PROVIDER || (mode === 'production' ? 'cloudinary' : env.LOCAL_MEDIA === 'true' ? 'local' : 'none')
+  if (!['none', 'local', 'cloudinary'].includes(mediaProvider)) throw new Error('Invalid MEDIA_PROVIDER')
+  const cloudinary = { cloudName: env.CLOUDINARY_CLOUD_NAME, apiKey: env.CLOUDINARY_API_KEY, apiSecret: env.CLOUDINARY_API_SECRET }
+  if (mediaProvider === 'cloudinary' && !Object.values(cloudinary).every(Boolean)) throw new Error('Cloudinary credentials are required')
   return {
-    mode, mongoUri, origin,
-    localMedia: env.LOCAL_MEDIA === 'true' && mode === 'development' &&
+    mode, mongoUri, origin, mediaProvider,
+    cloudinary: mediaProvider === 'cloudinary' ? cloudinary : undefined,
+    localMedia: mediaProvider === 'local' && mode === 'development' &&
       /^(127\.0\.0\.1|localhost)$/.test(env.HOST || '127.0.0.1') &&
       /^mongodb:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//.test(mongoUri),
     host: env.HOST || '127.0.0.1',

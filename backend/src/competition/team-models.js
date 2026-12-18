@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { imageSchema } from './media-schema.js'
 import { sports } from './validation.js'
 
 const { Schema } = mongoose
@@ -11,6 +12,7 @@ const teamSchema = new Schema({
   location: { type: String, maxlength: 100 },
   description: { type: String, maxlength: 600 },
   logoKey: String,
+  logoMedia: imageSchema,
   active: { type: Boolean, default: true },
   moderation: { type: String, enum: ['approved', 'suspended'] },
   revision: { type: Number, default: 0, select: false },

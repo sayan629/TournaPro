@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { imageSchema } from './media-schema.js'
 import { sports } from './validation.js'
 import { formats, statuses } from './tournament-rules.js'
 
@@ -23,6 +24,7 @@ const schema = new Schema({
   config: { type: Schema.Types.Mixed, required: true },
   moderation: { type: String, enum: ['approved', 'rejected', 'suspended', 'cancelled'] },
   bannerKey: String,
+  bannerMedia: imageSchema,
   fixturesGeneratedAt: Date,
   fixtureRevision: { type: Number, default: 0, select: false },
   champion: { type: Schema.Types.ObjectId, ref: 'TournamentRegistration' },

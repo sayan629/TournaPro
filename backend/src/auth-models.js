@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { imageSchema } from './competition/media-schema.js'
 
 const { Schema } = mongoose
 export const roles = ['player', 'team_manager', 'organizer', 'admin']
@@ -8,7 +9,9 @@ const userSchema = new Schema({
   email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254, match: /^[^\s@]+@[^\s@]+$/ },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: roles, default: 'player' },
-  avatarUrl: { type: String, default: null, maxlength: 2048, match: /^https:\/\/[^\s]+$/i },
+  avatarUrl: { type: String, default: null, maxlength: 2048, match: /^(?:https:\/\/[^\s]+|\/api\/v1\/users\/[a-f0-9]{24}\/avatar)$/i },
+  avatarKey: String,
+  avatarMedia: imageSchema,
   status: { type: String, enum: ['active', 'inactive', 'suspended'], default: 'active' },
   emailVerified: { type: Boolean, default: false },
   sessionVersion: { type: Number, default: 0, min: 0, select: false },

@@ -15,6 +15,7 @@ import { registrationModel } from './competition/registration-model.js'
 import { createRegistrationRoutes } from './competition/registrations.js'
 import { createMediaRoutes } from './competition/media.js'
 import { createLocalMedia } from './competition/media-store.js'
+import { createCloudinaryMedia, mediaProvider } from './competition/cloudinary-media.js'
 import { matchModels } from './matches/models.js'
 import { createFixtureRoutes } from './matches/fixtures.js'
 import { createMatchRoutes } from './matches/match-routes.js'
@@ -30,6 +31,11 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
   const models = { ...authModels(database), ...await teamModels(database), ...await matchModels(database), ...await communicationModels(database), ...await adminModels(database), Tournament: await tournamentModel(database), TournamentRegistration: await registrationModel(database) }
   configureRealtime({ verifyToken: auth.verifyToken, models })
   const notify = createNoticeWriter(models)
+  const storage = mediaProvider({
+    selected: config.mediaProvider === 'local' && !config.localMedia ? 'none' : config.mediaProvider,
+    local: createLocalMedia('.local-media'),
+    cloud: config.cloudinary ? createCloudinaryMedia(config.cloudinary) : undefined,
+  })
   const limit = rateLimit({
     windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
     skip: req => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
@@ -46,7 +52,7 @@ async function createRoutes(database, config, { configureRealtime, changed }) {
     api.use(createRegistrationRoutes({ connection: database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createCommunicationRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
     api.use(createAdminRoutes({ database, models, authenticate: auth.authenticate, notify, changed }))
-    api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage: config.localMedia ? createLocalMedia('.local-media') : undefined }))
+    api.use(createMediaRoutes({ database, models, authenticate: auth.authenticate, storage }))
   }
 }
 
