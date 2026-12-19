@@ -1,191 +1,1004 @@
-# TournaPro
+<div align="center">
 
-The [final product requirements audit](FINAL_PRODUCT_AUDIT.md) records Google authentication, tournament access, verification results and remaining limitations.
+<img src="https://capsule-render.vercel.app/api?type=venom&color=0:b45309,50:dc2626,100:7c3aed&height=300&section=header&text=TournaPro&fontSize=86&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Every%20Tournament%20One%20Platform&descSize=26&descAlignY=62&stroke=fbbf24&strokeWidth=2" alt="TournaPro banner" width="100%"/>
 
-TournaPro is a responsive multi-sport tournament management platform supporting Cricket, Football, Badminton, Basketball, Volleyball, Esports and Chess. Phase 10 connects the frontend to the existing Express, MongoDB Atlas and Cloudinary backend. Public production hosting awaits review and approval.
+<a href="https://git.io/typing-svg">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=3000&pause=900&color=F97316&center=true&vCenter=true&width=780&height=50&lines=Every+Tournament.+One+Platform.;Seven+Sports+%E2%80%A2+One+Platform;Fixtures+%E2%80%A2+Live+Scores+%E2%80%A2+Standings;Chess+Extension+Planned" alt="Typing SVG" />
+</a>
 
-## Chess tournaments
+<br/>
 
-Create a Chess tournament as an organizer and choose single elimination, round robin or Swiss. Chess accepts individual registrations only. Set the time per player, capacity, registration dates and tournament schedule. Swiss additionally requires a round count below the number of approved players.
+<a href="https://tournapro-1.onrender.com">
+  <img src="https://img.shields.io/badge/🚀%20LIVE%20APPLICATION-OPEN%20TOURNAPRO-dc2626?style=for-the-badge" alt="Live Application"/>
+</a>
+<a href="https://github.com/sayan629/TournaPro">
+  <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository"/>
+</a>
 
-After closing registration, generate fixtures from approved players. Open a match to schedule it, swap White and Black, or change an unscheduled pairing in Swiss or the opening knockout round. Players register through the existing tournament flow and can use the existing four-digit code to access private tournaments. Public tournaments and results remain available to spectators.
+**🌐 Live URL:** [tournapro-1.onrender.com](https://tournapro-1.onrender.com)
 
-Record a White win, Black win, draw or forfeit. A knockout draw requires a separate tiebreak winner to advance. Standings show points, Buchholz, Sonneborn-Berger and win percentage. See [backend scoring and pairing rules](backend/README.md#chess-tournaments) for calculation details and limitations.
+<br/>
 
-## Local development
+<img src="https://img.shields.io/badge/Core%20Platform-Complete-2ea44f?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Chess%20Extension-Planned-f59e0b?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Stack-MERN-47A248?style=for-the-badge&logo=mongodb&logoColor=white"/>
 
-Use Node.js 22 or newer. From the repository root, install the locked dependencies.
+<br/><br/>
 
-```powershell
-npm ci
-npm --prefix backend ci
+<img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black"/>
+<img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white"/>
+<img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white"/>
+<img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white"/>
+<img src="https://img.shields.io/badge/Express.js-000000?style=flat-square&logo=express&logoColor=white"/>
+<img src="https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white"/>
+<img src="https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socketdotio&logoColor=white"/>
+<img src="https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white"/>
+<img src="https://img.shields.io/badge/Cloudinary-3448C5?style=flat-square&logo=cloudinary&logoColor=white"/>
+
+<br/><br/>
+
+[Live App](https://tournapro-1.onrender.com) • [About](#-about-tournapro) • [Sports](#-supported-sports) • [Chess](#-chess-tournament-management) • [Roles](#-user-roles) • [Features](#-core-features) • [Tech Stack](#-technology-stack) • [Setup](#-local-installation-and-setup) • [Roadmap](#-development-roadmap) • [Developer](#-developer)
+
+</div>
+
+<br/>
+
+> [!NOTE]
+> **TournaPro** is a full-stack, multi-sport tournament management platform designed to simplify tournament creation, player registration, team management, fixture generation, match scoring, live updates, standings, and competition tracking.
+
+> [!IMPORTANT]
+> **Project status:** Core platform development is complete. **Chess is the planned seventh-sport extension.**
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🌐 About TournaPro
+
+Managing sports tournaments manually can be complicated. Organizers often need separate tools for registrations, fixtures, scheduling, scoring, standings, announcements, and participant communication. **TournaPro brings these activities together in one platform.**
+
+It provides a centralized place where **organizers** manage tournaments, **players** participate in competitions, and **spectators** follow tournament progress.
+
+Whether it is a cricket tournament, football league, badminton competition, esports event, or an individual chess championship, TournaPro aims to provide a consistent tournament management experience. It supports **seven sports**, including Chess, with dedicated tournament configurations and sport-specific scoring.
+
+### ⭐ Key Highlights
+
+<div align="center">
+
+| | | |
+|:---:|:---:|:---:|
+| 🏟️ **Multi-sport** tournament management | 👤🤝 **Individual and team** participation | 📝 **Tournament creation** and registration management |
+| 🤖 **Automatic fixture** generation | 🎯 **Sport-specific** match scoring | 📡 **Live match updates** using Socket.IO |
+| 🏆 **Knockout, round-robin** and group-stage formats | ♟️ **Chess** support planned as a dedicated extension | 🔢 **Four-digit** tournament access codes |
+| 📊 **Player and team** statistics | 🌍 **Public** tournament pages | 🧑‍💼 **Organizer and administrator** dashboards |
+| 🔑 **Google** authentication | 📱 **Responsive** user interface | |
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🏅 Supported Sports
+
+TournaPro is designed to support **seven sports**.
+
+<div align="center">
+
+| No. | Sport | Participation | Tournament Management |
+|:---:|:---|:---|:---|
+| 1 | 🏏 **Cricket** | Team | Sport-specific scoring |
+| 2 | ⚽ **Football** | Team | Match results and standings |
+| 3 | 🏸 **Badminton** | Individual / Doubles | Individual and pair competitions |
+| 4 | 🏀 **Basketball** | Team | Match scoring and standings |
+| 5 | 🏐 **Volleyball** | Team | Match scoring and standings |
+| 6 | 🎮 **Esports** | Individual / Team | Competition results |
+| 7 | ♟️ **Chess** *(planned)* | Individual | Dedicated chess tournament system |
+
+</div>
+
+> [!WARNING]
+> Chess is being introduced as an **extension to the existing six-sport platform**. Its tournament formats and specialized functionality must be verified after implementation.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 👑 Chess Tournament Management
+
+Chess will be a **complete tournament category** in TournaPro, not simply a standalone chessboard game.
+
+It will support individual player registration, automatic pairings, match scheduling, results, standings, and championship progression.
+
+### 🏁 Supported Chess Tournament Formats
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+#### 1️⃣ Single Elimination / Knockout
+
+- Players are paired in elimination rounds.
+- Winners advance to the next round.
+- Players are eliminated after losing.
+- Byes are supported when participant counts require them.
+- The final winner becomes the tournament champion.
+
+</td>
+<td width="33%" valign="top">
+
+#### 2️⃣ Round Robin
+
+- Every player competes against every other player.
+- Each match contributes to the player's total points.
+- Final rankings are calculated from tournament results.
+- The highest-ranked player becomes the champion.
+
+</td>
+<td width="33%" valign="top">
+
+#### 3️⃣ Swiss System
+
+- Players with similar scores are paired in successive rounds.
+- Players are not immediately eliminated after losing.
+- Pairings are generated round by round.
+- Players generally compete in a predefined number of rounds.
+- Final rankings use tournament points and configured tie-break criteria.
+
+</td>
+</tr>
+</table>
+
+### ♟️ Chess Match Scoring
+
+<div align="center">
+
+| Result | ⚪ White | ⚫ Black |
+|:---|:---:|:---:|
+| White wins | **1** | **0** |
+| Black wins | **0** | **1** |
+| Draw | **0.5** | **0.5** |
+| Walkover / Forfeit | According to organizer rules | According to organizer rules |
+
+</div>
+
+### 🧰 Chess Features
+
+- Individual player registration.
+- Organizer-defined participant capacity.
+- Registration deadlines.
+- Automatic player pairing.
+- White and Black color assignment.
+- Match scheduling.
+- Round generation.
+- Result submission.
+- Player standings and statistics.
+- **Buchholz** and **Sonneborn-Berger** tie-break calculations.
+- Champion determination.
+- Public tournament and match result pages.
+- Four-digit tournament access codes.
+
+### 🔄 Chess Tournament Workflow
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#fef3c7','primaryBorderColor':'#d97706','lineColor':'#dc2626','fontSize':'15px'}}}%%
+flowchart TD
+    A["1️⃣ Organizer creates a chess tournament"] --> B["2️⃣ Organizer selects the format"]
+    B --> C["3️⃣ Players register individually"]
+    C --> D["4️⃣ Organizer approves eligible registrations"]
+    D --> E["5️⃣ Pairings and rounds are generated"]
+    E --> F["6️⃣ Players are assigned White and Black"]
+    F --> G["7️⃣ Matches are scheduled"]
+    G --> H["8️⃣ Organizers record match results"]
+    H --> I["9️⃣ Standings and rankings are updated"]
+    I --> J(["🔟 Champion is determined 🏆"])
+    style A fill:#dbeafe,stroke:#3b82f6
+    style J fill:#bbf7d0,stroke:#22c55e
 ```
 
-If backend/.env does not already exist, copy backend/.env.example and configure the approved MongoDB and Cloudinary credentials and a strong random JWT secret. Preserve existing working environment files. See [backend configuration](backend/README.md) and [deployment guide](DEPLOYMENT.md).
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
 
-Start each process in its own terminal.
+## 👥 User Roles
 
-```powershell
-npm --prefix backend start
-npm run dev -- --host localhost --port 5173 --strictPort
+TournaPro supports **role-based access control**.
+
+<div align="center">
+
+| Role | Main purpose |
+|:---|:---|
+| 👀 **Guest / Spectator** | Follow public tournaments |
+| 🏃 **Player** | Register and compete |
+| 🧑‍🤝‍🧑 **Team Manager** | Manage teams and rosters |
+| 🎯 **Tournament Organizer** | Create and run tournaments |
+| 🛡️ **Platform Administrator** | Manage and moderate the platform |
+
+</div>
+
+<details>
+<summary><b>👀 1. Guest / Spectator</b></summary>
+
+- Browse public tournaments.
+- Search and filter competitions.
+- View tournament information.
+- View fixtures and schedules.
+- Follow public match results.
+- Access eligible tournament information using an access code.
+
+</details>
+
+<details>
+<summary><b>🏃 2. Player</b></summary>
+
+- Register and log in.
+- Manage personal profiles.
+- Create or join teams where supported.
+- Register for individual competitions.
+- Join eligible tournaments using a four-digit access code.
+- View fixtures and schedules.
+- Follow match results and standings.
+- Receive notifications.
+
+</details>
+
+<details>
+<summary><b>🧑‍🤝‍🧑 3. Team Manager</b></summary>
+
+- Create and manage teams.
+- Upload team logos.
+- Manage team rosters.
+- Invite players.
+- Review membership requests.
+- Register teams for competitions.
+- Manage team-related activities.
+
+</details>
+
+<details>
+<summary><b>🎯 4. Tournament Organizer</b></summary>
+
+- Create and configure tournaments.
+- Select sports and tournament formats.
+- Publish and manage tournaments.
+- Approve or reject registrations.
+- Generate fixtures.
+- Schedule matches.
+- Manage scoring and results.
+- Manage tournament access codes.
+- Publish announcements.
+- Monitor tournament statistics.
+
+</details>
+
+<details>
+<summary><b>🛡️ 5. Platform Administrator</b></summary>
+
+- Manage platform users.
+- Manage teams and tournaments.
+- Review reports.
+- Moderate platform activities.
+- Access audit history.
+- Monitor platform statistics.
+- Manage platform-level operations.
+
+</details>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🚀 Core Features
+
+<details>
+<summary><b>🔑 1. Authentication and User Profiles</b></summary>
+
+- Google OAuth authentication.
+- Secure account linking.
+- Email/password support for existing accounts and migration.
+- JWT-based authentication and session management.
+- Password hashing using bcrypt.
+- User profile management.
+- Avatar upload.
+- Role-based access control.
+
+</details>
+
+<details>
+<summary><b>🔎 2. Tournament Discovery</b></summary>
+
+- Browse available tournaments.
+- Search by tournament name.
+- Filter by sport.
+- Filter by tournament status.
+- Filter by location and date.
+- View tournament details.
+- View registration status.
+- Public tournament pages.
+
+</details>
+
+<details>
+<summary><b>🧑‍🤝‍🧑 3. Team Management</b></summary>
+
+- Create teams.
+- Edit team information.
+- Upload team logos.
+- Add and remove players.
+- Invite players.
+- Manage membership requests.
+- Team manager permissions.
+- Team registration.
+
+</details>
+
+<details>
+<summary><b>🏗️ 4. Tournament Creation and Management</b></summary>
+
+Organizers can configure:
+
+- Tournament name.
+- Description.
+- Sport.
+- Tournament format.
+- Location.
+- Start and end dates.
+- Registration deadline.
+- Maximum participants.
+- Registration type.
+- Tournament rules.
+- Banner image.
+- Publication status.
+
+</details>
+
+<details open>
+<summary><b>🔢 5. Four-Digit Tournament Access Code</b></summary>
+
+TournaPro includes a tournament access-code system. When an organizer finalizes and publishes a tournament, the system generates a **four-digit numeric code**. Players can enter the code after logging in to access the associated tournament.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#fef3c7','primaryBorderColor':'#d97706','lineColor':'#dc2626','fontSize':'15px'}}}%%
+flowchart LR
+    A["🎯 Organizer publishes<br/>the tournament"] --> B["🔢 4-digit code<br/>is generated"]
+    B --> C["📤 Organizer copies<br/>and shares the code"]
+    C --> D["🔑 Player logs in<br/>and enters the code"]
+    D --> E(["✅ Access to eligible<br/>tournament information"])
+    style B fill:#fde68a,stroke:#f59e0b
+    style E fill:#bbf7d0,stroke:#22c55e
 ```
 
-Open http://localhost:5173 and check http://127.0.0.1:4000/api/v1/health. Match CLIENT_URL in backend/.env to the exact frontend origin. Vite proxies /api and /socket.io in development and local production preview.
+**Organizer capabilities**
 
-Registration assigns the Player role. A trusted operator may bootstrap the first administrator after the intended account has been registered, using the CLI described in backend/README.md. Administrators can assign manager and organizer roles through the administration workspace. Users cannot elevate their own role. Valid sessions restore through /auth/me, and expired or revoked sessions require sign-in. A registered account can copy its account ID from My Profile for team invitations and pair registration.
+- View the tournament access code.
+- Copy the code.
+- Share the code.
+- Revoke an existing code.
+- Generate a replacement code.
 
-### Google sign-in and tournament access codes
+**Player capabilities**
 
-Google is the primary sign-in option. Existing password accounts retain their migration sign-in and recovery flow. Sign in with the existing password and use **Link Google account** in Settings to link a matching verified Google email. Google sessions use the same revocable TournaPro JWT and retain existing permissions.
+- Enter a four-digit tournament code.
+- Access eligible tournament information.
+- Follow fixtures and schedules.
+- View match results.
+- Follow standings and tournament progression.
+- View announcements and public statistics.
 
-Configure a Google OAuth Web application client with the authorized origin http://localhost:5173 and exact callback http://localhost:5173/auth/google/callback. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env. Only the backend exchanges authorization codes and verifies Google identity tokens. A real Google sign-in and linked account were verified against Atlas. Google profile photos are delivered through the same-origin user image endpoint, with initials available if an image cannot be loaded.
+**Security**
 
-Publishing a tournament automatically reserves a four-digit code. Organizers can view, copy, revoke or regenerate it from tournament management. Administrators can manage codes from tournament moderation. Google-authenticated players can redeem a code in **Join Tournament** on the dashboard and view the tournament's real fixtures, results, standings, bracket, participants and announcements. A private tournament requires a valid access grant. Public tournament visibility remains governed by its existing public status. Redemption grants viewing access and is separate from competitive registration. Revocation, regeneration and suspension invalidate old grants.
+- Access codes are separate from user authentication.
+- Code attempts should be rate-limited.
+- Codes should be securely generated and stored.
+- Only eligible published tournaments should be accessible.
+- Organizers and administrators control code revocation and regeneration.
+- Private participant information must remain protected.
 
-## Production build preview
+</details>
 
-```powershell
-npm run build
-npm run preview -- --host localhost --port 5173 --strictPort
+<details>
+<summary><b>📝 6. Registration Management</b></summary>
+
+- Individual player registration.
+- Team registration.
+- Doubles/pair registration where supported.
+- Organizer approval and rejection.
+- Registration status tracking.
+- Registration withdrawal.
+- Duplicate registration prevention.
+- Participant capacity management.
+
+</details>
+
+<details>
+<summary><b>🗓️ 7. Fixture Generation</b></summary>
+
+TournaPro supports tournament fixture generation.
+
+**Available formats include:**
+
+- Single Elimination / Knockout.
+- Round Robin / League.
+- Group Stage followed by Knockout.
+- Swiss System for Chess.
+
+**Features:**
+
+- Automatic fixture generation.
+- Match scheduling.
+- Rescheduling.
+- Bye handling where applicable.
+- Duplicate fixture prevention.
+- Tournament progression.
+
+</details>
+
+<details>
+<summary><b>🎯 8. Match Centre and Scoring</b></summary>
+
+Dedicated scoring workflows are provided for the supported sports.
+
+The match centre provides:
+
+- Match information.
+- Player/team details.
+- Match schedules.
+- Score updates.
+- Match status.
+- Final results.
+- Match history.
+
+</details>
+
+<details>
+<summary><b>📊 9. Standings and Statistics</b></summary>
+
+- Tournament standings.
+- Team rankings.
+- Player rankings.
+- Matches played.
+- Wins and losses.
+- Draws.
+- Points.
+- Win percentage.
+- Tournament progress.
+- Knockout bracket progression.
+
+Additional sport-specific statistics can be extended as scoring requirements evolve.
+
+</details>
+
+<details>
+<summary><b>🔔 10. Notifications and Announcements</b></summary>
+
+- Tournament announcements.
+- Registration updates.
+- Match notifications.
+- Result notifications.
+- Fixture updates.
+- User notification management.
+- Read/unread status.
+
+</details>
+
+<details>
+<summary><b>📡 11. Real-Time Updates</b></summary>
+
+Socket.IO supports real-time communication for:
+
+- Match score updates.
+- Match status changes.
+- Fixture updates.
+- Standings updates.
+- Announcements.
+- Notification signals.
+
+</details>
+
+<details>
+<summary><b>🛡️ 12. Administration and Moderation</b></summary>
+
+- User management.
+- Team management.
+- Tournament management.
+- Reports and moderation.
+- Platform statistics.
+- Audit logs.
+- Role management.
+- Administrative permissions.
+
+</details>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🧰 Technology Stack
+
+TournaPro follows the **MERN** stack architecture.
+
+### 🎨 Frontend
+
+<div align="center">
+
+| Technology | Purpose |
+|:---|:---|
+| **React.js** | User interface |
+| **Vite** | Development and build tooling |
+| **Tailwind CSS** | Styling |
+| **React Router** | Client-side routing |
+| **Socket.IO Client** | Real-time updates |
+
+</div>
+
+### ⚙️ Backend
+
+<div align="center">
+
+| Technology | Purpose |
+|:---|:---|
+| **Node.js** | JavaScript runtime |
+| **Express.js** | REST API |
+| **MongoDB** | Database |
+| **Mongoose** | Object Data Modeling |
+| **JWT** | Authentication |
+| **bcrypt** | Password hashing |
+| **Socket.IO** | Real-time communication |
+| **Multer** | File upload handling |
+| **Cloudinary** | Image storage |
+
+</div>
+
+### 🧪 Development Tools
+
+<div align="center">
+
+| Git | GitHub | VS Code | Postman | MongoDB Atlas | Google Cloud Console | npm |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🧩 System Architecture
+
+TournaPro uses a **client-server architecture**.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#fef3c7','primaryBorderColor':'#d97706','lineColor':'#7c3aed','fontSize':'15px'}}}%%
+flowchart TD
+    U(["👤 Users"]) --> FE
+
+    subgraph FE ["🎨 FRONTEND"]
+        direction LR
+        R1["React.js"] --- R2["Vite"] --- R3["Tailwind CSS"] --- R4["React Router"]
+    end
+
+    FE -- "REST API  /api/v1" --> BE
+    FE <-. "Socket.IO" .-> SO
+
+    subgraph BE ["⚙️ BACKEND"]
+        direction LR
+        B1["Node.js"] --- B2["Express.js"] --- B3["Authentication"] --- B4["Business Logic"]
+    end
+
+    SO["📡 Socket.IO Server"]
+    BE --> SO
+
+    BE --> DB[("🍃 MongoDB Atlas")]
+    BE --> CL["☁️ Cloudinary"]
+
+    style FE fill:#dbeafe,stroke:#3b82f6
+    style BE fill:#dcfce7,stroke:#22c55e
+    style SO fill:#fce7f3,stroke:#ec4899
+    style DB fill:#d1fae5,stroke:#059669
+    style CL fill:#e0e7ff,stroke:#4f46e5
 ```
 
-Keep the backend running and stop any existing frontend process on port 5173 first. The development demo remains available by setting VITE_DEMO_MODE=true in .env.local and starting Vite in dev mode. Production builds use the real API. Failed API requests display feedback and permit retry.
+### 🔁 Application Flow
 
-## Architecture and verification
+1. Users access TournaPro through the **React** frontend.
+2. The frontend communicates with backend **REST APIs**.
+3. The backend validates requests and permissions.
+4. **Mongoose** interacts with MongoDB.
+5. **Cloudinary** handles supported image uploads.
+6. **Socket.IO** broadcasts authorized real-time updates.
+7. The frontend displays updated tournament information.
 
-- React/Vite/Tailwind and React Router provide the frontend. The original Stitch reference directory, branding, reusable components and theme remain in place.
-- src/live contains connected screens. src/api.js and src/account/session.js provide the authenticated REST client and session lifecycle. Socket.IO invalidates authoritative server data after authorized events and reconnects. Viewers without a session or connection receive a 30-second REST refresh.
-- Express owns permissions, persistence, fixture generation, score validation, standings, progression, notifications and moderation. Mongoose persists data in Atlas. Express uploads validated PNGs to Cloudinary and stores the relevant asset identifiers.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
 
-```powershell
-npm run lint
-npm test
-npm --prefix backend test
-npm --prefix backend run check
-npm run build
+## 📁 Project Structure
+
+The repository follows a frontend/backend separation.
+
+```text
+TournaPro/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── features/
+│   │   ├── hooks/
+│   │   ├── context/
+│   │   ├── services/
+│   │   ├── routes/
+│   │   └── styles/
+│   │
+│   ├── package.json
+│   └── vite.config.js
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── sockets/
+│   │   ├── utils/
+│   │   └── index.js
+│   │
+│   ├── tests/
+│   └── package.json
+│
+├── design/
+│
+├── PRD.md
+├── IMPLEMENTATION_PLAN.md
+├── DEPLOYMENT.md
+├── README.md
+└── .gitignore
 ```
 
-The production-build browser integration runner is opt-in and requires Microsoft Edge, an authorized Atlas connection and working Cloudinary credentials.
+> [!NOTE]
+> Refer to the actual repository for the authoritative directory structure. The names above illustrate the intended organization.
 
-```powershell
-npm run build
-$env:TOURNAPRO_LIVE_VERIFY='isolated-collections'
-node --env-file=backend/.env backend/scripts/verify-phase10.mjs
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 💻 Local Installation and Setup
+
+### 📋 Prerequisites
+
+Install the following:
+
+- Node.js (LTS recommended).
+- npm.
+- MongoDB Atlas account or a local MongoDB instance.
+- Google Cloud OAuth credentials.
+- Cloudinary account for image uploads.
+
+### 1️⃣ Clone the repository
+
+```bash
+git clone https://github.com/sayan629/TournaPro.git
 ```
 
-The runner uses a uniquely prefixed Atlas namespace and temporary provider assets. It verifies player, manager, organizer, spectator and administrator workflows, all six score-entry formats, actual image uploads, Socket.IO result delivery, report/audit persistence, API-failure retry and logout. It captures 42 screenshots across 14 screens at widths of 1440, 768 and 390 pixels in review/phase-10. It uses fictional accounts and attempts to remove its own test collections and images. Normal application records are untouched.
-
-The final isolated browser run passed with no horizontal page overflow. Final verification passed 34 frontend tests, 45 backend tests, frontend lint, backend syntax checks and the production build. Production dependency audits found zero reported vulnerabilities in the frontend and backend. The restarted local backend reports healthy with Atlas connected, and the local production preview passed protected-route, keyboard-focus and empty-catalog checks at all three requested widths.
-
-The Phase 10 addendum increased the backend suite to 51 tests. The updated isolated browser runner verifies code issuance, redemption, revocation, regeneration and lockout, alongside the original six sport journeys. An additional focused check verifies the unique code index and access in every sport, organizer code display, mobile leading-zero redemption and private Socket.IO room access. Run it after building the frontend with:
-
-```powershell
-$env:TOURNAPRO_LIVE_VERIFY='isolated-collections'
-node --env-file=backend/.env backend/scripts/verify-access-codes.mjs
+```bash
+cd TournaPro
 ```
 
-The code tests use isolated accounts and application-issued test Google-method sessions. A real Google OAuth exchange is verified separately through the configured login flow.
+### 2️⃣ Install frontend dependencies
 
-See [implementation progress](IMPLEMENTATION_PLAN.md) for phase status and [deployment readiness](DEPLOYMENT.md) for environment prerequisites and known limitations.
+```bash
+cd frontend
+npm install
+```
 
-## Historical phase reports
+### 3️⃣ Install backend dependencies
 
-These reports describe the application at each earlier approval checkpoint. Current operation and configuration follow the instructions above.
+Open another terminal:
 
-## Phase 1 report
+```bash
+cd backend
+npm install
+```
 
-Created React/Vite application, Tailwind Vite integration, shared responsive shell, planned-area routes, centralized styles/tokens, buttons, inputs, cards, native dialog modal, table, badges, loader and feedback components, API client, test setup, environment example, and browser review script. package-lock.json records dependencies. PRD.md preserves the supplied requirements.
+> If your actual repository uses `client/` instead of `frontend/`, or a different directory structure, use the existing package locations.
 
-Validation: lint passed; 3 route/navigation tests passed; production build passed. Edge reviewed at 1440, 768 and 390px; screenshots in review/. Browser checks found no page overflow and verified mobile menu navigation. Dialog uses native browser focus management and Escape handling. jsdom dialog methods are stubbed in tests.
+### 4️⃣ Configure environment variables
 
-Known limitations: all product routes are placeholders; no real account, data, registration or competition operations. Final branding is deferred. Production hosting must provide SPA fallback to index.html. UI controls are previews only. No Phase 2 work started.
+Create a `.env` file inside the **backend** directory:
 
-Remaining work: user review and explicit Phase 2 approval.
+```env
+NODE_ENV=development
+PORT=4000
 
-## Phase 1 follow-up verification
+MONGODB_URI=your_mongodb_connection_string
 
-Read PRD.md completely and inspected the existing project before changes. No additional dependencies introduced.
+JWT_SECRET=your_secure_jwt_secret
 
-Created: src/tokens.css, src/components.test.jsx.
-Modified: src/App.css (token import, focus token, error/empty/skeleton/dialog styles), src/components.jsx (error styling, EmptyState, Skeleton), README.md (this report). Regenerated: review/workspace-1440.png, review/workspace-768.png, review/workspace-390.png.
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_CALLBACK_URL=your_google_oauth_callback_url
 
-Commands: npm run lint (passed, no diagnostics); npm test (7 tests passed across 2 files); npm run build (passed); node scripts/review.mjs (passed). Desktop 1440px, tablet 768px, mobile 390px screenshots reviewed; no horizontal page overflow; mobile menu navigation verified. Existing Phase 1 setup files are listed above and remain in place.
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 
-Known limitations: native dialog focus/Escape behavior relies on browser support and is not covered by jsdom focus tests. API client remains an unused integration placeholder. Authentication, role guards, product workflows, backend and database remain deferred to their PRD phases. Final branding remains provisional.
+CLIENT_URL=http://localhost:5173
+```
 
-STOP: Phase 1 only. Await explicit approval before starting Phase 2.
+Create a **frontend** `.env` file if required by your existing configuration:
 
-## Phase 2 completion
+```env
+VITE_API_URL=http://localhost:4000/api/v1
+```
 
-Phase 1 was approved and Phase 2 is ready for review. The PRD roadmap governs this work because IMPLEMENTATION_PLAN.md was absent.
+> [!WARNING]
+> - Replace all placeholder values with your actual credentials.
+> - Never commit `.env` files to GitHub.
+> - Never expose private credentials in frontend code.
+> - Use strong random secrets for JWT configuration.
+> - Configure Google OAuth redirect URLs to match the backend callback exactly.
+> - Confirm the actual environment variable names in the backend configuration.
 
-Open /login, /register, or /forgot-password to try the account preview. Sign in with a fictional email and any password of at least eight characters. The sign-in form lets reviewers preview Player, Team Manager, Organizer, and Platform Administrator sessions. Sign out to return to the Guest / Spectator state. Registration previews the three non-admin account types.
+### 5️⃣ Start the backend
 
-The Stitch exports 4_login, 5_registration, and 6_forgot_password supplied the centered authentication cards, fields, feedback patterns, and brand mark. The design-system document supplied the colors, typography, and motion. The 7_player_dashboard, 11_organizer_dashboard variants, and 23_admin_dashboard informed the authenticated sidebar and dashboard shells. Profile, profile editing, account settings, and the new-password form adapt these patterns because dedicated exports were unavailable. The design directory was preserved.
+```bash
+cd backend
+npm run dev
+```
 
-Created public/account-mark.svg, src/account/AuthScreen.jsx, src/account/AccountPages.jsx, src/account/account.css, src/account/roles.js, src/account/account.test.jsx, and scripts/review-account.mjs. Modified src/App.jsx and this README. Generated 21 Phase 2 review images in review/phase-2 and refreshed the three Phase 1 review images. No dependencies were added.
+<div align="center">
 
-npm run lint completed without diagnostics. npm test passed 10 tests. npm run build passed. The Phase 2 and Phase 1 Edge review scripts passed at 1440, 768, and 390 pixels. The review checked page overflow, role navigation, recovery confirmation, password visibility, local avatar selection, profile saving, settings feedback, sign-out, and reduced-motion behavior. Run the browser checks with the dev server and Microsoft Edge using node scripts/review-account.mjs and node scripts/review.mjs.
+| | URL |
+|:---|:---|
+| **Backend API** | `http://localhost:4000/api/v1` |
+| **Health check** | `http://localhost:4000/api/v1/health` |
 
-Demo sessions, profile photos, and preferences reset on reload. Preferences are local UI state. Recovery demonstrates the forms without delivering email or changing a stored credential. Google OAuth is deferred under the PRD. The typefaces follow the export using Google Fonts with system fallbacks.
+</div>
 
-Phase 3 requires explicit user approval.
+### 6️⃣ Start the frontend
 
-## Phase 3 completion
+```bash
+cd frontend
+npm run dev
+```
 
-The public landing page is at /. The tournament catalog is at /tournaments and each event has a public URL under /tournaments/:slug. Sign in with a fictional email and a demo password to open /dashboard. The original foundation preview remains at /workspace.
+<div align="center">
 
-Phase 3 uses the Stitch landing desktop and mobile, tournament discovery, public tournament details, and player dashboard exports. Four reference images are served as optimized WebP files. The source export directory is preserved.
+| | URL |
+|:---|:---|
+| **Frontend application** | `http://localhost:5173` |
 
-Discovery supports URL-based name search, sport, status, location and date filters, start date, upcoming and recently updated ordering, pagination, and an empty state. Public detail pages expose tournament information, a share link, and available seeded fixtures, results, standings, participants, and rules. The player dashboard reuses tournament cards and shows sample fixtures and results. Events and session information are frontend demo data. Registration operations, authoritative standings, and live feeds remain in their PRD phases.
+</div>
 
-Created the discovery components, styles, seeded catalog, WebP assets and tests in src/discovery, plus scripts/review-discovery.mjs. Updated src/App.jsx, src/App.test.jsx, scripts/review.mjs and this report. No dependencies were added. Local screenshots are generated under review/phase-3.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
 
-Checks include npm run lint, npm test, npm run build and Edge browser runs for Phase 1, Phase 2 and Phase 3 at 1440, 768 and 390 pixels. The Phase 3 browser run covers public routes, search and pagination, fixture and standings content, demo sign-in, dashboard navigation, horizontal overflow and reduced motion.
+## 🔌 API Overview
 
-Phase 4 requires explicit user approval.
+TournaPro uses REST APIs with the `/api/v1` prefix. Representative API groups include:
 
-## Phase 4 completion
+<div align="center">
 
-Teams and tournament management use the supplied Stitch references 8 My Teams, 9 Team Details, 10 Create/Edit Team, 11 Organizer Dashboard (desktop, tablet, and mobile), 12 Tournament Management, 13 Create Tournament Wizard, and 14 Registration Requests. The implementation reuses the account shell, dark navy surfaces, lime actions, Space Grotesk and Manrope, responsive cards, and shared form controls. The source design directory is preserved.
+| API Group | Responsibility |
+|:---|:---|
+| `/auth` | Authentication and sessions |
+| `/users` | User profiles |
+| `/teams` | Team management |
+| `/tournaments` | Tournament creation and management |
+| `/registrations` | Player and team registration |
+| `/fixtures` | Fixture generation and scheduling |
+| `/matches` | Match scoring and results |
+| `/standings` | Tournament standings |
+| `/notifications` | User notifications |
+| `/announcements` | Tournament announcements |
+| `/admin` | Administration and moderation |
 
-Use /login with any fictional password of at least eight characters. Choose the Team Manager role with manager@example.com for seeded team ownership, Player with player@example.com for seeded invitations, or Tournament Organizer with organizer@example.com for seeded tournaments and their review queues. My Teams supports local crest previews, team creation and editing, roster changes, invitations, and membership requests. The organizer workspace supports tournament drafts, all six sport configurations, public and private visibility, publication and lifecycle controls. Public tournament details link to team, individual, or pair registration as eligible. My Registrations shows decisions and permits withdrawal within the demo registration window. Organizer review covers roster inspection, capacity, approvals, rejection reasons, and approved participants.
+</div>
 
-The preview uses a fixed demo date of 17 December 2026 for consistent registration-window checks. Changes survive role changes in the same app instance and reset when the page reloads. Upload previews stay local, invitations send no messages, and role checks are UI-only. No external API, new service, dependency, or credentials were required. GitHub used the already configured origin and was authorized for the requested pushes. Cloudinary and email delivery were not requested or configured for this phase.
+The exact endpoints and request schemas are defined by the backend implementation.
 
-Verification commands: npm run lint, npm test, npm run build, node scripts/review-management.mjs, node scripts/review.mjs, node scripts/review-account.mjs, and node scripts/review-discovery.mjs. Browser captures are local in review/phase-4. The implementation lives in src/management with routing and entry points in App.jsx, account navigation, and public discovery and details. Phase 5 requires explicit user approval.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
 
-## Phase 5 completion
+## 🔐 Security
 
-The Phase 5 UI follows Stitch exports 15 fixture management, 16 knockout bracket and mobile, 17 match centre and mobile, 18 league standings, 19 player statistics, 20 tournament analytics, 21 notifications, 22 announcements, and 23–25 administration, user management, and tournament moderation. The source exports and existing styling remain in place.
+Security is an important part of TournaPro. Implemented and planned security measures include:
 
-- Public routes include /fixtures, /matches, /bracket, /standings, /statistics, and /announcements. Fixture filters cover tournament, sport, round, group, date, and status. Match details show venue-local time, schedule notes, and the appropriate scoreboard.
-- Sign in as organizer@example.com with the Tournament Organizer demo role to schedule, reschedule, cancel, publish and correct demo scores, and post announcements. Six score-entry models validate their own inning, period, game, set, or map rules.
-- The Valorant demo bracket links its first quarter-final to the match score, then lets the organizer preview advancement in remaining rounds. Standings derive from seeded results and confirmed scores, with group rankings, example qualifying positions, and sport-specific tie-break explanations. Player and team metrics are labeled as seeded samples.
-- Notifications are scoped to the demo account where applicable and track read state. Sign in as admin@example.com with the Platform Administrator demo role for /admin, user suspension, tournament visibility controls, report decisions, and the audit log.
+<div align="center">
 
-All changes are local to the current browser session and reset on reload. Scoring and administration demonstrate UI behavior rather than authoritative competition or access control. The bracket is one seeded eight-entry example. Shared standings surface confirmed fixture results and preloaded sample history; cricket NRR is omitted because complete innings data is unavailable. Fixture conflict checks compare venue-local start times, so they do not model venue duration or cross-timezone overlaps.
+| | | |
+|:---|:---|:---|
+| 🔑 JWT authentication | 🔒 bcrypt password hashing | 🌐 Google OAuth authentication |
+| 🔗 Secure account linking | 👮 Role-based authorization | ✅ Request validation |
+| 🚧 Protected API routes | 🌍 CORS configuration | 🪖 Helmet security headers |
+| ⏱️ Authentication rate limiting | 🔢 Tournament access-code protection | 🖼️ Secure media upload validation |
+| 📜 Audit logging | 🙈 Sensitive-data protection | |
 
-Verification uses lint, the full Vitest suite, the Vite production build, and Edge scripts for Phases 1–5 at 1440, 768, and 390 pixels. Run the Phase 5 browser review with node scripts/review-competition.mjs while Vite is running. Review images are generated locally in review/phase-5.
+</div>
 
-No new dependencies, APIs, accounts, or credentials were needed. The existing authorized GitHub remote was used for synchronization. Phase 6 awaits explicit approval. See IMPLEMENTATION_PLAN.md for phase progress.
+> [!TIP]
+> Production deployment should also use **HTTPS**, secure cookie settings where applicable, production OAuth redirect URIs, and **persistent rate limiting** across backend instances.
 
-Phase 5 file inventory: added src/competition (fixtures, scoring, standings, bracket, statistics, styles, and tests), src/communications (notifications, announcements, demo data, and tests), src/admin (administration, demo data, and tests), scripts/review-competition.mjs, and IMPLEMENTATION_PLAN.md. Updated src/App.jsx, src/account/AccountPages.jsx, src/account/AuthScreen.jsx, src/discovery/Landing.jsx, src/discovery/PlayerDashboard.jsx, src/discovery/PublicLayout.jsx, src/discovery/TournamentDetails.jsx, src/management/TournamentManagement.jsx, and README.md.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
 
-## Phase 6 completion
+## 🧪 Testing and Quality Assurance
 
-The backend is in backend/ and serves the /api/v1 information, health, email/password authentication, and recovery endpoints. The frontend remains on its approved mock workflows. MongoDB Atlas is supported through MONGODB_URI and remains unconfigured. Local and isolated test options, authentication contracts, environment variables, and security trade-offs are documented in backend/README.md.
+The final core-platform audit reported:
 
-The Phase 6 backend tests use an isolated store and real HTTP, bcrypt, and JWT operations. No external email, OAuth, or paid service was configured. Review Phase 6 before authorizing Phase 7.
+<div align="center">
 
-## Phase 7 completion
+| Verification | Result |
+|:---|:---:|
+| Frontend tests | ✅ 38 passed |
+| Backend tests | ✅ 59 passed |
+| **Total tests** | ✅ **97 passed** |
+| ESLint | ✅ Passed |
+| Backend syntax checks | ✅ Passed |
+| Production build | ✅ Passed |
+| MongoDB Atlas isolated journeys | ✅ Passed |
+| Cloudinary upload verification | ✅ Passed |
+| Socket.IO verification | ✅ Passed |
+| Six-sport scoring journeys | ✅ Verified |
 
-Teams, tournament lifecycle, all six sports, and capacity-aware registration APIs are in backend/src/competition. The backend README documents endpoints, roles, storage configuration and data constraints. The frontend remains on mock workflows. Cloudinary is unconfigured and PNG storage is optional for isolated loopback development.
+</div>
 
-## Phase 8 completion
+> [!WARNING]
+> The Chess extension requires its **own additional test coverage** before being considered complete.
 
-The backend now generates approved-entry fixtures, validates and records six sports, advances knockout winners, builds group and league standings, and delivers authenticated Socket.IO updates and in-app announcements and notices. See backend/README.md for REST and Socket.IO contracts and scoring rules. The current Atlas connection was verified with a read-only ping. Phase 8 writes and transaction behavior were tested using isolated mocks. Phase 9 awaits explicit approval.
+<details>
+<summary><b>♟️ Recommended Chess tests</b></summary>
 
-## Phase 9 completion
+- Individual registration.
+- Duplicate registration prevention.
+- Knockout pairing.
+- Round-robin pairing.
+- Swiss pairing.
+- White/Black assignment.
+- Win/draw/loss scoring.
+- Walkover handling.
+- Buchholz calculation.
+- Sonneborn-Berger calculation.
+- Tie-break ranking.
+- Standings updates.
+- Tournament completion and champion determination.
+- Four-digit access-code integration.
 
-The backend now has administrator management, report and moderation APIs, persistent audit logs, an optional first-admin bootstrap CLI, and stronger request and image validation. Cloudinary extends the existing media provider for logos, banners and avatars; existing local PNG records remain supported. The provider and API contracts, credential setup, and isolated Atlas/Cloudinary verification are documented in backend/README.md. Full frontend integration remains Phase 10, subject to explicit approval.
+</details>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 📍 Development Roadmap
+
+The original TournaPro development was organized into **ten whole-numbered phases**.
+
+<div align="center">
+
+| Phase | Description |
+|:---:|:---|
+| **1** | Frontend Foundation |
+| **2** | Authentication and Profile UI |
+| **3** | Tournament Discovery and Dashboard |
+| **4** | Teams, Tournaments and Registrations |
+| **5** | Fixtures, Match Centre, Standings and Admin UI |
+| **6** | Backend Foundation and Authentication |
+| **7** | Teams, Tournaments and Registration APIs |
+| **8** | Fixtures, Scoring, Standings and Real-Time APIs |
+| **9** | Administration, Moderation, Security and Cloudinary |
+| **10** | Integration, Testing and Deployment Preparation |
+
+</div>
+
+### 🔮 Future Extension: Chess Integration
+
+Add Chess as the **seventh sport** with dedicated:
+
+- Tournament configuration.
+- Knockout format.
+- Round-robin format.
+- Swiss System.
+- Player pairing.
+- Match scoring.
+- Tie-break calculations.
+- Standings and statistics.
+- Championship progression.
+
+> The Chess extension should **preserve all existing functionality**.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🚧 Known Limitations and Future Improvements
+
+The final core-platform audit identified the following limitations:
+
+- Individual contributions within team scorecards are not available.
+- Tournament access-code rate limiting currently uses process memory.
+- Email delivery remains unconfigured.
+- Production hosting and OAuth configuration require launch preparation.
+- Chess-specific tournament functionality requires implementation and verification.
+
+**Potential future improvements:**
+
+- Persistent distributed rate limiting.
+- Email notifications and password recovery delivery.
+- Advanced sport-specific statistics.
+- Improved tournament analytics.
+- Chess tournament automation.
+- Swiss pairing enhancements.
+- Advanced tie-break configuration.
+- Production monitoring and observability.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 📦 Deployment
+
+TournaPro is hosted on **Render**: [tournapro-1.onrender.com](https://tournapro-1.onrender.com)
+
+Before a wider public launch, make sure to:
+
+<div align="center">
+
+| # | Step |
+|:---:|:---|
+| 1 | Configure production MongoDB Atlas access |
+| 2 | Configure production Google OAuth credentials |
+| 3 | Set authorized production origins and callback URLs |
+| 4 | Configure Cloudinary production credentials |
+| 5 | Introduce persistent rate limiting |
+| 6 | Configure email delivery |
+| 7 | Set up HTTPS and production environment variables |
+| 8 | Run production smoke tests |
+| 9 | Publish and verify a real test tournament |
+| 10 | Obtain deployment approval |
+
+</div>
+
+See `DEPLOYMENT.md` for repository-specific deployment instructions.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🤝 Contribution Guidelines
+
+Contributions and improvements are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement your changes.
+4. Run the relevant tests.
+5. Verify lint and production builds.
+6. Commit your changes.
+7. Submit a pull request.
+
+> [!CAUTION]
+> Do not commit secrets, API keys, database credentials, or private configuration files.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=12,2,24&height=3" width="100%"/>
+
+## 🙋 Developer
+
+**Sayan Pal**
+
+*MCA Student | Full-Stack Developer | AI & ML Enthusiast*
+
+<div align="center">
+
+| 🔗 Profile | Link |
+|:---|:---|
+| **GitHub** | [github.com/sayan629](https://github.com/sayan629) |
+| **LinkedIn** | [linkedin.com/in/sayanpal04](https://www.linkedin.com/in/sayanpal04/) |
+| **Portfolio** | [sayan-pal.vercel.app](https://sayan-pal.vercel.app/) |
+| **Live App** | [tournapro-1.onrender.com](https://tournapro-1.onrender.com) |
+| **Repository** | [github.com/sayan629/TournaPro](https://github.com/sayan629/TournaPro) |
+
+</div>
+
+## 📄 License
+
+Choose and add an appropriate open-source license before publicly distributing this project. Until a license is added, all rights remain with the copyright holder.
+
+<br/>
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:b45309,50:dc2626,100:7c3aed&height=140&section=footer" width="100%"/>
+
+### ✍️ Made with ❤️ by **Sayan Pal**
+
+<a href="https://www.linkedin.com/in/sayanpal04/">
+  <img src="https://img.shields.io/badge/Connect%20on%20LinkedIn-Sayan%20Pal-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/>
+</a>
+
+<br/><br/>
+
+**TournaPro — Every Tournament. One Platform.**
+
+*Built to bring players, teams, organizers, and spectators together.*
+
+[Live Application](https://tournapro-1.onrender.com) • [GitHub Repository](https://github.com/sayan629/TournaPro)
+
+<sub>⭐ If you like this project, drop a star on the repo!</sub>
+
+</div>
